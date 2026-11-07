@@ -107,10 +107,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         
         {/* Logo & App Title & Mobile Menu Toggle */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
+        <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0">
           {onToggleSidebar && (
             <button
               onClick={onToggleSidebar}
@@ -122,30 +122,40 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          <img 
-            src="/logo.svg" 
-            alt="Sổ Tay Cạo Mủ Logo" 
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-md border border-amber-300/80 object-contain shrink-0 bg-white p-0.5" 
-          />
-          <div>
-            <h1 className="text-sm sm:text-lg font-black tracking-wide leading-tight uppercase font-sans">
+          <div className="relative shrink-0">
+            <img 
+              src="/logo.svg" 
+              alt="Sổ Tay Cạo Mủ Logo" 
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-md border-2 border-amber-300/80 object-contain bg-white p-0.5 transition-transform hover:scale-105" 
+            />
+          </div>
+
+          <div className="flex flex-col justify-center min-w-0">
+            <h1 className="text-sm sm:text-base md:text-lg font-black tracking-tight leading-none uppercase font-sans text-white drop-shadow-xs whitespace-nowrap">
               SỔ TAY CẠO MỦ
             </h1>
-            <p className="text-[11px] text-emerald-100 dark:text-emerald-300 hidden sm:block font-medium">
-              Chủ vườn: {settings.ownerName || currentUser.displayName} {isAdmin && '(Admin)'}
-            </p>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-100 dark:text-emerald-200 font-medium whitespace-nowrap">
+              <span className="truncate max-w-[140px] sm:max-w-[200px] md:max-w-[260px] leading-tight">
+                Chủ vườn: <strong className="text-amber-200 font-bold">{settings.ownerName || currentUser.displayName}</strong>
+              </span>
+              {isAdmin && (
+                <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-amber-400 text-emerald-950 shadow-xs tracking-wider shrink-0 leading-none">
+                  Admin
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Admin Workspace Selector Dropdown */}
         {isAdmin && allUsers.length > 0 && (
-          <div className="hidden md:flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-emerald-800/90 dark:bg-emerald-900 border border-emerald-500/50">
+          <div className="hidden md:flex items-center space-x-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-emerald-800/90 dark:bg-emerald-900 border border-emerald-500/50 shrink-0">
             <Eye className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span className="text-xs font-bold text-amber-200">Xem workspace:</span>
+            <span className="text-xs font-bold text-amber-200 whitespace-nowrap">Xem workspace:</span>
             <select
               value={activeViewingUserId}
               onChange={(e) => onChangeViewingUser(e.target.value)}
-              className="bg-emerald-900 text-white font-bold text-xs py-1 px-2 rounded-lg border border-emerald-600 focus:outline-none cursor-pointer"
+              className="bg-emerald-900 text-white font-bold text-xs py-1 px-2 rounded-lg border border-emerald-600 focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[200px] truncate"
             >
               <option value={currentUser.uid}>👑 Tôi ({currentUser.displayName})</option>
               {allUsers
@@ -160,18 +170,26 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
 
         {/* Right Action Icons, User Profile & Live Clock Date Badge */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 shrink-0">
           
           {/* Admin Security Alerts / Access Requests Warning Button */}
           {isAdmin && (securityAlertsCount > 0 || pendingRequestsCount > 0) && (
             <button
               onClick={() => onNavigateToTab && onNavigateToTab('permissions')}
-              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs shadow-md animate-pulse cursor-pointer border border-red-300 active:scale-95 transition"
-              title="Cảnh báo an ninh: Có người đăng nhập trái phép hoặc yêu cầu truy cập!"
+              className="shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 bg-[length:200%_auto] hover:bg-right text-white font-extrabold text-xs shadow-md shadow-red-950/30 border border-red-300/80 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              title={`Cảnh báo an ninh: Có ${securityAlertsCount + pendingRequestsCount} yêu cầu truy cập hoặc cảnh báo cần kiểm tra!`}
             >
-              <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0" />
-              <span className="hidden sm:inline">Cảnh báo:</span>
-              <span className="bg-amber-400 text-red-950 px-1.5 py-0.2 rounded-full font-mono text-[11px]">
+              <div className="relative flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-4 h-4 text-amber-300" />
+                <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
+                </span>
+              </div>
+              <span className="hidden sm:inline whitespace-nowrap font-extrabold text-xs tracking-wide">
+                Cảnh báo:
+              </span>
+              <span className="min-w-[18px] h-[18px] px-1.5 flex items-center justify-center rounded-full bg-amber-300 text-red-950 font-black font-mono text-[11px] shadow-xs shrink-0">
                 {securityAlertsCount + pendingRequestsCount}
               </span>
             </button>
