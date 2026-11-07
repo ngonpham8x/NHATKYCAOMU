@@ -334,14 +334,20 @@ export default function App() {
     rawRecordsRef.current = [];
     setRecords([]);
 
+    const targetUser = allUsers.find((u) => u.uid === activeViewingUserId);
+    const activeSettings = (targetUser && targetUser.settings) || settingsRef.current;
+
     const unsubscribe = subscribeToUserRecords(activeViewingUserId, (rawRecords) => {
       // Firestore is the source of truth for a signed-in workspace. An empty
       // snapshot is a valid update (for example after deleting the last log),
       // so never fall back to stale local records here.
       rawRecordsRef.current = rawRecords;
-      const recalculated = calculateCumulativeTotals(rawRecords, settingsRef.current);
+      const recalculated = calculateCumulativeTotals(rawRecords, activeSettings);
       setRecords(recalculated);
-      saveRecords(recalculated, settingsRef.current);
+      // Only persist to local storage when viewing own personal workspace
+      if (currentUser && activeViewingUserId === currentUser.uid) {
+        saveRecords(recalculated, settingsRef.current);
+      }
     }, (error) => {
       console.error('Harvest records sync failed:', error);
       showToast('Không thể đồng bộ nhật ký từ đám mây. Kiểm tra mạng rồi tải lại.', 'error');
@@ -716,6 +722,10 @@ export default function App() {
           isAdmin={isAdmin}
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={handleToggleSidebar}
+          currentUser={currentUser || undefined}
+          allUsers={allUsers}
+          activeViewingUserId={activeViewingUserId}
+          onChangeViewingUser={setActiveViewingUserId}
         />
 
         {/* Main Content Area */}

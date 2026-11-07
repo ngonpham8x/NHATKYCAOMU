@@ -14,9 +14,11 @@ import {
   PanelLeft,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Eye
 } from 'lucide-react';
 import { ActiveTab } from '../types';
+import { UserProfile } from '../lib/firebase';
 
 interface NavigationProps {
   activeTab: ActiveTab;
@@ -24,6 +26,10 @@ interface NavigationProps {
   isAdmin?: boolean;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
+  currentUser?: UserProfile;
+  allUsers?: UserProfile[];
+  activeViewingUserId?: string;
+  onChangeViewingUser?: (userId: string) => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({ 
@@ -31,7 +37,11 @@ export const Navigation: React.FC<NavigationProps> = ({
   onTabChange, 
   isAdmin,
   isSidebarOpen,
-  onToggleSidebar
+  onToggleSidebar,
+  currentUser,
+  allUsers,
+  activeViewingUserId,
+  onChangeViewingUser,
 }) => {
   const baseTabs: { id: ActiveTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'home', label: 'Trang chủ', icon: Home },
@@ -100,6 +110,37 @@ export const Navigation: React.FC<NavigationProps> = ({
             <X className="w-5 h-5 text-amber-300" />
           </button>
         </div>
+
+        {/* Mobile Admin Workspace Switcher in Drawer */}
+        {isAdmin && allUsers && allUsers.length > 0 && onChangeViewingUser && currentUser && (
+          <div className="lg:hidden p-3 border-b border-gray-200 dark:border-gray-800 bg-emerald-50 dark:bg-emerald-950/40">
+            <div className="flex items-center space-x-1.5 mb-1.5">
+              <Eye className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
+                Xem Workspace:
+              </span>
+            </div>
+            <select
+              value={activeViewingUserId}
+              onChange={(e) => {
+                onChangeViewingUser(e.target.value);
+                if (window.innerWidth < 1024) {
+                  onToggleSidebar();
+                }
+              }}
+              className="w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-bold text-xs py-2 px-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs truncate"
+            >
+              <option value={currentUser.uid}>👑 Tôi ({currentUser.displayName})</option>
+              {allUsers
+                .filter((u) => u.uid !== currentUser.uid)
+                .map((u) => (
+                  <option key={u.uid} value={u.uid}>
+                    🌾 {u.displayName} ({u.email})
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
 
         {/* Sidebar Navigation Items */}
         <div className="flex-1 overflow-y-auto py-3 px-2 space-y-1.5 no-scrollbar">

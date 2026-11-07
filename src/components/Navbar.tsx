@@ -87,22 +87,27 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isViewingOther = activeViewingUserId !== currentUser.uid;
 
   const activeViewingUser = allUsers.find((u) => u.uid === activeViewingUserId) || currentUser;
+  const displayedOwnerName = isViewingOther 
+    ? (activeViewingUser.displayName || 'Chủ vườn khác')
+    : (settings.ownerName || currentUser.displayName);
 
   return (
     <header className="sticky top-0 z-30 bg-emerald-700 text-white shadow-md dark:bg-emerald-950 transition-colors border-b border-emerald-600 dark:border-emerald-800">
       
       {/* Admin Viewing Banner if viewing another user's workspace */}
       {isAdmin && isViewingOther && (
-        <div className="bg-amber-400 text-emerald-950 text-xs font-black py-1 px-4 text-center flex items-center justify-center space-x-2 shadow-xs">
-          <Eye className="w-4 h-4 text-emerald-900 shrink-0 animate-pulse" />
-          <span>
-            Đang xem nhật ký của: <strong>{activeViewingUser.displayName} ({activeViewingUser.email})</strong>. Bạn CHỈ CÓ QUYỀN XEM (Read-only), không thể chỉnh sửa hay xóa.
-          </span>
+        <div className="bg-amber-400 text-emerald-950 text-xs font-black py-1.5 px-3 sm:px-4 text-center flex flex-wrap items-center justify-center gap-2 shadow-xs border-b border-amber-500">
+          <div className="flex items-center gap-1.5">
+            <Eye className="w-4 h-4 text-emerald-950 shrink-0 animate-pulse" />
+            <span>
+              Đang xem workspace: <strong>{activeViewingUser.displayName}</strong> ({activeViewingUser.email}) - <span className="underline">Chỉ xem (Read-only)</span>
+            </span>
+          </div>
           <button
             onClick={() => onChangeViewingUser(currentUser.uid)}
-            className="ml-2 px-2 py-0.5 rounded bg-emerald-900 text-amber-300 font-extrabold hover:bg-emerald-800 cursor-pointer text-[10px]"
+            className="px-2.5 py-1 rounded-lg bg-emerald-950 text-amber-300 font-black hover:bg-emerald-900 active:scale-95 transition cursor-pointer text-[11px] shadow-xs shrink-0"
           >
-            Quay về dữ liệu của tôi
+            ↩ Quay về của tôi
           </button>
         </div>
       )}
@@ -136,18 +141,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             </h1>
             <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-100 dark:text-emerald-200 font-medium whitespace-nowrap">
               <span className="truncate max-w-[140px] sm:max-w-[200px] md:max-w-[260px] leading-tight">
-                Chủ vườn: <strong className="text-amber-200 font-bold">{settings.ownerName || currentUser.displayName}</strong>
+                Chủ vườn: <strong className="text-amber-200 font-bold">{displayedOwnerName}</strong>
               </span>
-              {isAdmin && (
+              {isViewingOther ? (
+                <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-sky-400 text-slate-950 shadow-xs tracking-wider shrink-0 leading-none">
+                  Đang xem
+                </span>
+              ) : isAdmin ? (
                 <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-amber-400 text-emerald-950 shadow-xs tracking-wider shrink-0 leading-none">
                   Admin
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
 
-        {/* Admin Workspace Selector Dropdown */}
+        {/* Desktop Admin Workspace Selector Dropdown */}
         {isAdmin && allUsers.length > 0 && (
           <div className="hidden md:flex items-center space-x-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-emerald-800/90 dark:bg-emerald-900 border border-emerald-500/50 shrink-0">
             <Eye className="w-3.5 h-3.5 text-amber-300 shrink-0" />
@@ -233,6 +242,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Mobile Admin Workspace Selector Bar (Visible only on mobile screens < md) */}
+      {isAdmin && allUsers.length > 0 && (
+        <div className="md:hidden bg-emerald-800/95 dark:bg-emerald-950/95 border-t border-emerald-600/70 px-3 py-1.5 flex items-center gap-2 shadow-inner">
+          <div className="flex items-center gap-1.5 text-amber-300 font-extrabold shrink-0">
+            <Eye className="w-3.5 h-3.5 shrink-0" />
+            <span className="text-[11px] whitespace-nowrap">Workspace:</span>
+          </div>
+          <select
+            value={activeViewingUserId}
+            onChange={(e) => onChangeViewingUser(e.target.value)}
+            className="flex-1 min-w-0 bg-emerald-900/90 text-white font-bold text-xs py-1.5 px-2 rounded-lg border border-emerald-500/80 focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer truncate shadow-xs"
+          >
+            <option value={currentUser.uid}>👑 Tôi ({currentUser.displayName})</option>
+            {allUsers
+              .filter((u) => u.uid !== currentUser.uid)
+              .map((u) => (
+                <option key={u.uid} value={u.uid}>
+                  🌾 {u.displayName} ({u.email})
+                </option>
+              ))}
+          </select>
+        </div>
+      )}
     </header>
   );
 };
