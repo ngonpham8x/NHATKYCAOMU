@@ -253,6 +253,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       </div>
 
       {/* Main Metric Cards Grid (6 Summary Cards - Interactive Clickable) */}
+      <div className="kpi-container">
       <div className="kpi-grid-6">
         {/* Card 1: Today's Total */}
         <div 
@@ -412,6 +413,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Cycle Progress Explanation Banner */}

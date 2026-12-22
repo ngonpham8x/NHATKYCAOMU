@@ -152,6 +152,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ records, settings })
       </div>
 
       {/* Averages Cards */}
+      <div className="kpi-container">
       <div className="kpi-grid-3">
         <div className="kpi-card bg-gradient-to-br from-emerald-800 to-emerald-900 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
           <div className="kpi-title uppercase font-bold text-emerald-200 whitespace-nowrap">Trung bình tiền / ngày</div>
@@ -176,6 +177,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ records, settings })
           </div>
           <div className="text-[11px] text-emerald-100">Tính trên {totalMonths} tháng</div>
         </div>
+      </div>
       </div>
 
       {/* Empty State Warning */}

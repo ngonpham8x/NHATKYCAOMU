@@ -111,6 +111,7 @@ export const YearlySummaryTab: React.FC<YearlySummaryTabProps> = ({ records, set
       </div>
 
       {/* Main KPI Stats Grid */}
+      <div className="kpi-container">
       <div className="kpi-grid-4">
         {/* Total Money */}
         <div className="kpi-card bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 shadow-xs">
@@ -151,6 +152,7 @@ export const YearlySummaryTab: React.FC<YearlySummaryTabProps> = ({ records, set
             = {formatVND(totalCupMoney)}
           </p>
         </div>
+      </div>
       </div>
 
       {/* Averages Summary Grid */}

@@ -31,8 +31,12 @@
 }
 
 /* Fluid container-responsive KPI grids & typography across zoom levels and devices */
-.kpi-grid-6 {
+.kpi-container {
   container-type: inline-size;
+  width: 100%;
+}
+
+.kpi-grid-6 {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -64,7 +68,6 @@
 }
 
 .kpi-grid-4 {
-  container-type: inline-size;
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,26 +79,25 @@
   }
 }
 
-@container (max-width: 339px) {
+@container (max-width: 319px) {
   .kpi-grid-4 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@container (min-width: 780px) {
+@container (min-width: 740px) {
   .kpi-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 .kpi-grid-3 {
-  container-type: inline-size;
   display: grid;
   gap: 0.875rem;
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container (min-width: 600px) {
+@container (min-width: 580px) {
   .kpi-grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
