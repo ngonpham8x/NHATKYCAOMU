@@ -114,6 +114,17 @@ export const ROOT_ADMIN_EMAILS = [
 ];
 export const ROOT_ADMIN_EMAIL = 'bhttq3@gmail.com';
 
+export const WORKSPACE_VIEWER_EMAILS = [
+  'tayninhdoimoi@gmail.com',
+  'ngonpham8x@gmail.com',
+];
+
+export function canViewOtherWorkspaces(email?: string | null): boolean {
+  if (!email) return false;
+  const lower = email.toLowerCase().trim();
+  return WORKSPACE_VIEWER_EMAILS.some((allowed) => allowed.toLowerCase() === lower);
+}
+
 function isRedirectPreferredBrowser(): boolean {
   if (typeof window === 'undefined') return false;
   const ua = navigator.userAgent || '';
@@ -851,6 +862,9 @@ export async function saveUserSettingsToFirestore(userId: string, settings: Sett
  * Admin: Fetch all users who have logged in or registered
  */
 export async function fetchAllUsersForAdmin(): Promise<UserProfile[]> {
+  if (!canViewOtherWorkspaces(auth.currentUser?.email)) {
+    return [];
+  }
   try {
     const usersCol = collection(db, 'users');
     const snap = await getDocs(usersCol);

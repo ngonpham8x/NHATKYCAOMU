@@ -22,7 +22,7 @@ import {
   Search,
   UserCheck
 } from 'lucide-react';
-import { UserProfile } from '../lib/firebase';
+import { UserProfile, canViewOtherWorkspaces } from '../lib/firebase';
 import { Settings } from '../types';
 import { getCyclesForMonth, getCycleDescriptionShort, getCycleDescriptionFull } from '../utils/calculations';
 
@@ -103,7 +103,9 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
             </div>
             <p className="text-xs opacity-90 mt-0.5">
               {isAdmin 
-                ? 'Bạn có toàn quyền Quản trị: Duyệt/Thu hồi quyền email, tự động xuất Excel & sao lưu backup khi thu hồi, xem workspace tất cả tài khoản.'
+                ? (canViewOtherWorkspaces(currentUser?.email)
+                    ? 'Bạn có toàn quyền Quản trị: Duyệt/Thu hồi quyền email, tự động xuất Excel & sao lưu backup khi thu hồi, xem workspace các tài khoản khác.'
+                    : 'Bạn có quyền Quản trị: Duyệt/Thu hồi quyền email, tự động xuất Excel & sao lưu backup khi thu hồi (chỉ xem dữ liệu cá nhân).')
                 : isSubViewer
                 ? 'Bạn được cấp quyền Xem (Read-only): Có thể theo dõi nhật ký, xem lịch sử chu kỳ và tải báo cáo PDF/Excel, nhưng không thể chỉnh sửa hay xóa.'
                 : 'Bạn có quyền Chủ vườn: Toàn quyền nhập ngày cạo mới, chốt chu kỳ thanh toán, chỉnh sửa nhật ký và quản lý thu nhập.'}

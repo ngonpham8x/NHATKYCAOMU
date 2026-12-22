@@ -22,6 +22,7 @@ import {
   deleteRecordFromFirestore, 
   saveUserSettingsToFirestore, 
   fetchAllUsersForAdmin, 
+  canViewOtherWorkspaces,
   subscribeToSecurityAlerts,
   subscribeToAccessRequests,
   UserProfile 
@@ -160,13 +161,14 @@ export default function App() {
     };
   }, [currentUser?.role]);
 
-  // Sub-viewers and admins inspecting another workspace are read-only. The
-  // Firestore rules enforce the same boundary, so the UI must not pretend a
-  // cross-workspace edit/delete can be synchronized.
+  // Sub-viewers and workspace-authorized admins inspecting another workspace
+  // are read-only. The Firestore rules enforce the same boundary, so the UI
+  // must not pretend a cross-workspace edit/delete can be synchronized.
+  const canSwitchWorkspace = canViewOtherWorkspaces(currentUser?.email);
   const isReadOnlyMode = currentUser?.role === 'sub_viewer' || (
-    currentUser?.role === 'admin' &&
+    canSwitchWorkspace &&
     Boolean(activeViewingUserId) &&
-    activeViewingUserId !== currentUser.uid
+    activeViewingUserId !== currentUser?.uid
   );
 
   // Sync dark theme when settings change
@@ -250,13 +252,15 @@ export default function App() {
             setSettings(profile.settings);
           }
 
-          // If Admin, fetch all registered users for workspace switcher (non-blocking)
-          if (permissionInfo.isAdmin) {
+          // Only tayninhdoimoi@gmail.com and ngonpham8x@gmail.com can inspect other workspaces
+          if (permissionInfo.isAdmin && canViewOtherWorkspaces(firebaseUser.email)) {
             fetchAllUsersForAdmin()
               .then((users) => {
                 if (runId === authRunId) setAllUsers(users);
               })
               .catch(console.error);
+          } else {
+            setAllUsers([]);
           }
         } catch (err: unknown) {
           if (runId !== authRunId) return;
@@ -329,6 +333,16 @@ export default function App() {
       return;
     }
 
+    if (
+      currentUser &&
+      currentUser.role !== 'sub_viewer' &&
+      activeViewingUserId !== currentUser.uid &&
+      !canViewOtherWorkspaces(currentUser.email)
+    ) {
+      setActiveViewingUserId(currentUser.uid);
+      return;
+    }
+
     // Clear the previous workspace immediately so records from another user
     // never remain visible while the new Firestore snapshot is loading.
     rawRecordsRef.current = [];
@@ -359,6 +373,16 @@ export default function App() {
   // Handle Logout
   const handleLogout = async () => {
     await logoutFirebase();
+  };
+
+  const handleChangeViewingUser = (targetUserId: string) => {
+    if (!currentUser) return;
+    if (targetUserId !== currentUser.uid && !canViewOtherWorkspaces(currentUser.email)) {
+      showToast('Tài khoản này không được phép xem hồ sơ workspace khác.', 'warning');
+      setActiveViewingUserId(currentUser.uid);
+      return;
+    }
+    setActiveViewingUserId(targetUserId);
   };
 
   // Handler to update settings
@@ -702,7 +726,7 @@ export default function App() {
         currentUser={currentUser}
         allUsers={allUsers}
         activeViewingUserId={activeViewingUserId}
-        onChangeViewingUser={setActiveViewingUserId}
+        onChangeViewingUser={handleChangeViewingUser}
         onLogout={handleLogout}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={handleToggleSidebar}
@@ -725,7 +749,7 @@ export default function App() {
           currentUser={currentUser || undefined}
           allUsers={allUsers}
           activeViewingUserId={activeViewingUserId}
-          onChangeViewingUser={setActiveViewingUserId}
+          onChangeViewingUser={handleChangeViewingUser}
         />
 
         {/* Main Content Area */}

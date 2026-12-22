@@ -354,46 +354,46 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-              <div className="bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
-                <div className="text-[10px] text-gray-500 font-bold uppercase">Tổng Thu Nhập</div>
-                <div className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
+              <div className="kpi-card bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
+                <div className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">Tổng Thu Nhập</div>
+                <div className="kpi-value-sm font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
                   {formatVND(totalMoney)}
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
-                <div className="text-[10px] text-gray-500 font-bold uppercase">Mủ Độ (Nước)</div>
-                <div className="text-xs font-extrabold text-gray-900 dark:text-white mt-0.5">
+              <div className="kpi-card bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
+                <div className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">Mủ Độ (Nước)</div>
+                <div className="kpi-value-sm font-extrabold text-gray-900 dark:text-white mt-0.5">
                   {formatWeight(totalDegreeWeight)}
                 </div>
-                <div className="text-[9px] text-emerald-700 dark:text-emerald-400 font-bold">
+                <div className="text-[9px] text-emerald-700 dark:text-emerald-400 font-bold whitespace-nowrap">
                   {formatVND(totalDegreeMoney)}
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
-                <div className="text-[10px] text-gray-500 font-bold uppercase">Mủ Chén</div>
-                <div className="text-xs font-extrabold text-amber-900 dark:text-amber-400 mt-0.5">
+              <div className="kpi-card bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
+                <div className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">Mủ Chén</div>
+                <div className="kpi-value-sm font-extrabold text-amber-900 dark:text-amber-400 mt-0.5">
                   {formatWeight(totalCupWeight)}
                 </div>
-                <div className="text-[9px] text-amber-800 dark:text-amber-400 font-bold">
+                <div className="text-[9px] text-amber-800 dark:text-amber-400 font-bold whitespace-nowrap">
                   {formatVND(totalCupMoney)}
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
-                <div className="text-[10px] text-gray-500 font-bold uppercase">Mủ Tạp</div>
-                <div className="text-xs font-extrabold text-amber-800 dark:text-amber-300 mt-0.5">
+              <div className="kpi-card bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700">
+                <div className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">Mủ Tạp</div>
+                <div className="kpi-value-sm font-extrabold text-amber-800 dark:text-amber-300 mt-0.5">
                   {formatWeight(totalScrapWeight)}
                 </div>
-                <div className="text-[9px] text-amber-700 dark:text-amber-300 font-bold">
+                <div className="text-[9px] text-amber-700 dark:text-amber-300 font-bold whitespace-nowrap">
                   {formatVND(totalScrapMoney)}
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700 col-span-2 sm:col-span-1">
-                <div className="text-[10px] text-gray-500 font-bold uppercase">Độ TSC TB</div>
-                <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 mt-0.5">
+              <div className="kpi-card bg-white dark:bg-gray-800 p-2 rounded-xl border border-emerald-100 dark:border-gray-700 col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">Độ TSC TB</div>
+                <div className="kpi-value-sm font-extrabold text-emerald-800 dark:text-emerald-300 mt-0.5">
                   {avgDegree > 0 ? `${formatDegree(avgDegree)}°` : '-'}
                 </div>
               </div>

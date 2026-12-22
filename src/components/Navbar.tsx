@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Settings } from '../types';
 import { formatDateVN, getTodayDateStr } from '../utils/calculations';
-import { UserProfile } from '../lib/firebase';
+import { UserProfile, canViewOtherWorkspaces } from '../lib/firebase';
 
 interface NavbarProps {
   settings: Settings;
@@ -84,7 +84,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const todayStr = getTodayDateStr();
   const isAdmin = currentUser.role === 'admin';
-  const isViewingOther = activeViewingUserId !== currentUser.uid;
+  const canViewOther = canViewOtherWorkspaces(currentUser.email);
+  const isViewingOther = canViewOther && activeViewingUserId !== currentUser.uid;
 
   const activeViewingUser = allUsers.find((u) => u.uid === activeViewingUserId) || currentUser;
   const displayedOwnerName = isViewingOther 
@@ -94,8 +95,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-30 bg-emerald-700 text-white shadow-md dark:bg-emerald-950 transition-colors border-b border-emerald-600 dark:border-emerald-800">
       
-      {/* Admin Viewing Banner if viewing another user's workspace */}
-      {isAdmin && isViewingOther && (
+      {/* Workspace Viewing Banner if viewing another user's workspace */}
+      {canViewOther && isViewingOther && (
         <div className="bg-amber-400 text-emerald-950 text-xs font-black py-1.5 px-3 sm:px-4 text-center flex flex-wrap items-center justify-center gap-2 shadow-xs border-b border-amber-500">
           <div className="flex items-center gap-1.5">
             <Eye className="w-4 h-4 text-emerald-950 shrink-0 animate-pulse" />
@@ -115,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         
         {/* Logo & App Title & Mobile Menu Toggle */}
-        <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0">
+        <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
           {onToggleSidebar && (
             <button
               onClick={onToggleSidebar}
@@ -136,11 +137,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <div className="flex flex-col justify-center min-w-0">
-            <h1 className="text-sm sm:text-base md:text-lg font-black tracking-tight leading-none uppercase font-sans text-white drop-shadow-xs whitespace-nowrap">
+            <h1 className="text-[clamp(0.875rem,2vw,1.125rem)] font-black tracking-tight leading-none uppercase font-sans text-white drop-shadow-xs whitespace-nowrap">
               SỔ TAY CẠO MỦ
             </h1>
             <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-100 dark:text-emerald-200 font-medium whitespace-nowrap">
-              <span className="truncate max-w-[140px] sm:max-w-[200px] md:max-w-[260px] leading-tight">
+              <span className="truncate max-w-[115px] sm:max-w-[170px] lg:max-w-[230px] leading-tight">
                 Chủ vườn: <strong className="text-amber-200 font-bold">{displayedOwnerName}</strong>
               </span>
               {isViewingOther ? (
@@ -156,8 +157,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Desktop Admin Workspace Selector Dropdown */}
-        {isAdmin && allUsers.length > 0 && (
+        {/* Desktop Workspace Selector Dropdown (Restricted to authorized emails) */}
+        {canViewOther && allUsers.length > 0 && (
           <div className="hidden md:flex items-center space-x-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-emerald-800/90 dark:bg-emerald-900 border border-emerald-500/50 shrink-0">
             <Eye className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span className="text-xs font-bold text-amber-200 whitespace-nowrap">Xem workspace:</span>
@@ -243,8 +244,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Admin Workspace Selector Bar (Visible only on mobile screens < md) */}
-      {isAdmin && allUsers.length > 0 && (
+      {/* Mobile Workspace Selector Bar (Visible only on mobile screens < md for authorized emails) */}
+      {canViewOther && allUsers.length > 0 && (
         <div className="md:hidden bg-emerald-800/95 dark:bg-emerald-950/95 border-t border-emerald-600/70 px-3 py-1.5 flex items-center gap-2 shadow-inner">
           <div className="flex items-center gap-1.5 text-amber-300 font-extrabold shrink-0">
             <Eye className="w-3.5 h-3.5 shrink-0" />

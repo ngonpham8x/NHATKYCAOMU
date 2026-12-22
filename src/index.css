@@ -29,3 +29,118 @@
     animation: none !important;
   }
 }
+
+/* Fluid container-responsive KPI grids & typography across zoom levels and devices */
+.kpi-grid-6 {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .kpi-grid-6 {
+    gap: 1rem;
+  }
+}
+
+@container (max-width: 339px) {
+  .kpi-grid-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 560px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1140px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.kpi-grid-4 {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .kpi-grid-4 {
+    gap: 1rem;
+  }
+}
+
+@container (max-width: 339px) {
+  .kpi-grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 780px) {
+  .kpi-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kpi-grid-3 {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 600px) {
+  .kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kpi-card {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.kpi-value {
+  font-size: clamp(0.875rem, 9.2cqi, 1.375rem);
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.kpi-value-lg {
+  font-size: clamp(1.125rem, 9.5cqi, 1.75rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.kpi-value-sm {
+  font-size: clamp(0.75rem, 11cqi, 1rem);
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.kpi-title {
+  font-size: clamp(0.625rem, 5.2cqi, 0.75rem);
+  line-height: 1.25;
+}
+
+.kpi-sub {
+  font-size: clamp(0.68rem, 4.6cqi, 0.78rem);
+  line-height: 1.35;
+}
+
+.hero-amount {
+  font-size: clamp(1.25rem, 2.8vw, 1.875rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}

@@ -152,26 +152,26 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ records, settings })
       </div>
 
       {/* Averages Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-emerald-800 to-emerald-900 text-white p-5 rounded-2xl shadow-sm space-y-1">
-          <div className="text-xs uppercase font-bold text-emerald-200">Trung bình tiền / ngày</div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-300">
+      <div className="kpi-grid-3">
+        <div className="kpi-card bg-gradient-to-br from-emerald-800 to-emerald-900 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
+          <div className="kpi-title uppercase font-bold text-emerald-200 whitespace-nowrap">Trung bình tiền / ngày</div>
+          <div className="kpi-value-lg font-black text-amber-300">
             {formatVND(avgPerDay)}
           </div>
           <div className="text-[11px] text-emerald-100">Tính trên {totalDays} ngày cạo</div>
         </div>
 
-        <div className="bg-gradient-to-br from-teal-800 to-teal-900 text-white p-5 rounded-2xl shadow-sm space-y-1">
-          <div className="text-xs uppercase font-bold text-teal-200">Trung bình tiền / chu kỳ</div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-300">
+        <div className="kpi-card bg-gradient-to-br from-teal-800 to-teal-900 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
+          <div className="kpi-title uppercase font-bold text-teal-200 whitespace-nowrap">Trung bình tiền / chu kỳ</div>
+          <div className="kpi-value-lg font-black text-amber-300">
             {formatVND(avgPerCycle)}
           </div>
           <div className="text-[11px] text-teal-100">Tính trên {totalCycles} đợt chu kỳ</div>
         </div>
 
-        <div className="bg-gradient-to-br from-amber-800 to-emerald-950 text-white p-5 rounded-2xl shadow-sm space-y-1">
-          <div className="text-xs uppercase font-bold text-amber-200">Trung bình tiền / tháng</div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-300">
+        <div className="kpi-card bg-gradient-to-br from-amber-800 to-emerald-950 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
+          <div className="kpi-title uppercase font-bold text-amber-200 whitespace-nowrap">Trung bình tiền / tháng</div>
+          <div className="kpi-value-lg font-black text-amber-300">
             {formatVND(avgPerMonth)}
           </div>
           <div className="text-[11px] text-emerald-100">Tính trên {totalMonths} tháng</div>

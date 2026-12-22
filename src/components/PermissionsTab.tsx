@@ -34,6 +34,7 @@ import {
   deleteAccessRequest,
   fetchAllUsersForAdmin,
   createDatabaseBackup,
+  canViewOtherWorkspaces,
   ROOT_ADMIN_EMAILS 
 } from '../lib/firebase';
 import { HarvestRecord, Settings } from '../types';
@@ -52,6 +53,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({ currentUser, rec
   const [securityAlerts, setSecurityAlerts] = useState<SecurityAlert[]>([]);
   const [registeredUsers, setRegisteredUsers] = useState<UserProfile[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const canViewWorkspaces = canViewOtherWorkspaces(currentUser?.email);
 
   // New Email Form State
   const [newEmail, setNewEmail] = useState<string>('');
@@ -74,17 +76,21 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({ currentUser, rec
       setSecurityAlerts(alerts);
     });
 
-    // Fetch registered users profile
-    fetchAllUsersForAdmin().then((users) => {
-      setRegisteredUsers(users);
-    });
+    // Fetch registered users profile only for workspace-authorized accounts
+    if (canViewWorkspaces) {
+      fetchAllUsersForAdmin().then((users) => {
+        setRegisteredUsers(users);
+      });
+    } else {
+      setRegisteredUsers([]);
+    }
 
     return () => {
       unsubAllowed();
       unsubRequests();
       unsubAlerts();
     };
-  }, []);
+  }, [canViewWorkspaces]);
 
   const handleApproveRequest = async (request: AccessRequest) => {
     try {
@@ -230,19 +236,21 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({ currentUser, rec
       </div>
 
       {/* Admin Read Only Notice Card */}
-      <div className="bg-emerald-50 dark:bg-emerald-950/70 border-2 border-emerald-300 dark:border-emerald-700 p-5 rounded-3xl shadow-sm space-y-2">
-        <div className="flex items-center space-x-2.5 text-emerald-900 dark:text-emerald-200 font-black text-sm uppercase">
-          <div className="p-2 bg-emerald-600 text-white rounded-xl font-bold shrink-0">
-            <Eye className="w-5 h-5" />
+      {canViewWorkspaces && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/70 border-2 border-emerald-300 dark:border-emerald-700 p-5 rounded-3xl shadow-sm space-y-2">
+          <div className="flex items-center space-x-2.5 text-emerald-900 dark:text-emerald-200 font-black text-sm uppercase">
+            <div className="p-2 bg-emerald-600 text-white rounded-xl font-bold shrink-0">
+              <Eye className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-base font-extrabold text-emerald-900 dark:text-emerald-100">Quyền Xem Workspace Hồ Sơ Khác (Chỉ Xem - Read Only)</span>
+            </div>
           </div>
-          <div>
-            <span className="text-base font-extrabold text-emerald-900 dark:text-emerald-100">Quyền Admin (Chỉ Xem - Read Only)</span>
-          </div>
+          <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 leading-relaxed font-medium pl-10">
+            Chỉ tài khoản <strong>tayninhdoimoi@gmail.com</strong> và <strong>ngonpham8x@gmail.com</strong> mới được chuyển đổi xem nhật ký của người dùng khác ở menu góc trên. Trong chế độ xem tài khoản khác, bạn chỉ có quyền xem báo cáo, <strong>hoàn toàn KHÔNG THỂ chỉnh sửa hay xóa dữ liệu</strong> của người dùng.
+          </p>
         </div>
-        <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 leading-relaxed font-medium pl-10">
-          Admin có thể chuyển đổi xem nhật ký của từng người dùng ở menu góc trên. Trong chế độ xem tài khoản khác, Admin chỉ có quyền xem báo cáo, <strong>hoàn toàn KHÔNG THỂ chỉnh sửa hay xóa dữ liệu</strong> của người dùng.
-        </p>
-      </div>
+      )}
 
       {/* Unauthorized Access Security Alerts Section for Admin */}
       <div className="bg-red-50 dark:bg-red-950/60 border-2 border-red-300 dark:border-red-700 p-5 rounded-3xl shadow-md space-y-4">
@@ -397,10 +405,10 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({ currentUser, rec
           <div className="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-emerald-100 dark:border-gray-700 space-y-1">
             <div className="font-bold text-gray-900 dark:text-white flex items-center space-x-1.5">
               <Eye className="w-4 h-4 text-amber-600" />
-              <span>2. Quyền Admin (Chỉ Xem - Read Only)</span>
+              <span>2. Giới Hạn Xem Workspace Hồ Sơ Khác</span>
             </div>
             <p className="text-gray-600 dark:text-gray-400 text-xs leading-relaxed">
-              Admin có thể chuyển đổi xem nhật ký của từng người dùng ở menu góc trên. Trong chế độ xem tài khoản khác, Admin <strong>chỉ có quyền xem báo cáo</strong>, hoàn toàn KHÔNG THỂ chỉnh sửa hay xóa dữ liệu của người dùng.
+              Chỉ tài khoản <strong>tayninhdoimoi@gmail.com</strong> và <strong>ngonpham8x@gmail.com</strong> có thể chuyển đổi xem nhật ký của người dùng khác (chế độ <strong>Chỉ Xem</strong>). Các tài khoản khác không xem được hồ sơ người khác.
             </p>
           </div>
         </div>
@@ -585,41 +593,43 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({ currentUser, rec
         )}
       </div>
 
-      {/* Registered Profiles List */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs space-y-4">
-        <div className="flex items-center space-x-2 border-b border-gray-100 dark:border-gray-700 pb-3">
-          <Users className="w-5 h-5 text-blue-600" />
-          <h3 className="text-base font-black text-gray-900 dark:text-white uppercase">
-            Tài Khoản Google Đã Từng Đăng Nhập Hệ Thống ({registeredUsers.length})
-          </h3>
-        </div>
+      {/* Registered Profiles List (Restricted to workspace-authorized accounts) */}
+      {canViewWorkspaces && (
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs space-y-4">
+          <div className="flex items-center space-x-2 border-b border-gray-100 dark:border-gray-700 pb-3">
+            <Users className="w-5 h-5 text-blue-600" />
+            <h3 className="text-base font-black text-gray-900 dark:text-white uppercase">
+              Tài Khoản Google Đã Từng Đăng Nhập Hệ Thống ({registeredUsers.length})
+            </h3>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          {registeredUsers.map((u) => (
-            <div 
-              key={u.uid}
-              className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex items-center space-x-3"
-            >
-              <img 
-                src={u.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} 
-                alt={u.displayName}
-                className="w-10 h-10 rounded-full border border-gray-300 dark:border-gray-600 object-cover"
-              />
-              <div className="overflow-hidden">
-                <div className="font-bold text-xs text-gray-900 dark:text-white truncate">
-                  {u.displayName}
-                </div>
-                <div className="text-[11px] text-gray-500 truncate">
-                  {u.email}
-                </div>
-                <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
-                  Lần cuối: {new Date(u.updatedAt).toLocaleDateString('vi-VN')}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {registeredUsers.map((u) => (
+              <div 
+                key={u.uid}
+                className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex items-center space-x-3"
+              >
+                <img 
+                  src={u.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} 
+                  alt={u.displayName}
+                  className="w-10 h-10 rounded-full border border-gray-300 dark:border-gray-600 object-cover"
+                />
+                <div className="overflow-hidden">
+                  <div className="font-bold text-xs text-gray-900 dark:text-white truncate">
+                    {u.displayName}
+                  </div>
+                  <div className="text-[11px] text-gray-500 truncate">
+                    {u.email}
+                  </div>
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
+                    Lần cuối: {new Date(u.updatedAt).toLocaleDateString('vi-VN')}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Confirm Modal for Revoking Email Access */}
       <ConfirmModal

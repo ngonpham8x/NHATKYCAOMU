@@ -213,25 +213,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <Layers className="w-3.5 h-3.5" />
               <span>{currentCycleInfo.cycleName}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Cộng dồn đợt này: {formatVND(currentCycleTotal)}
+            <h2 className="hero-amount font-black tracking-tight text-white">
+              Cộng dồn đợt này: <span className="whitespace-nowrap">{formatVND(currentCycleTotal)}</span>
             </h2>
-            <p className="text-emerald-100 text-sm mt-1 max-w-xl">
+            <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl">
               Tự động tích lũy từ ngày 01, 11 hoặc 21 hằng tháng. Thống kê sản lượng mủ nước (mủ độ) & mủ chén chính xác.
             </p>
             {prevCycleTotal > 0 && (
-              <div className="mt-3 flex items-center space-x-2 text-xs font-bold">
-                <span className="bg-emerald-900/50 px-2 py-1 rounded-md text-emerald-200">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span className="bg-emerald-900/50 px-2.5 py-1 rounded-md text-emerald-200 whitespace-nowrap">
                   Chu kỳ trước: {formatVND(prevCycleTotal)}
                 </span>
                 {currentCycleTotal > prevCycleTotal ? (
-                  <span className="text-amber-300 flex items-center space-x-1">
-                    <TrendingUp className="w-3.5 h-3.5" />
+                  <span className="text-amber-300 flex items-center space-x-1 whitespace-nowrap">
+                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                     <span>Tăng {formatVND(currentCycleTotal - prevCycleTotal)}</span>
                   </span>
                 ) : currentCycleTotal < prevCycleTotal ? (
-                  <span className="text-red-300 flex items-center space-x-1">
-                    <TrendingUp className="w-3.5 h-3.5 rotate-180" />
+                  <span className="text-red-300 flex items-center space-x-1 whitespace-nowrap">
+                    <TrendingUp className="w-3.5 h-3.5 rotate-180 shrink-0" />
                     <span>Giảm {formatVND(prevCycleTotal - currentCycleTotal)}</span>
                   </span>
                 ) : null}
@@ -239,42 +239,42 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-2 md:pt-0">
+          <div className="flex flex-col sm:flex-row gap-3 pt-2 md:pt-0 shrink-0">
             <button
               onClick={onOpenAddModal}
               id="home-add-daily-entry-btn"
-              className="flex items-center justify-center space-x-2 bg-amber-400 hover:bg-amber-300 active:scale-95 text-emerald-950 font-black px-6 py-3.5 rounded-xl text-base shadow-lg transition-transform focus:outline-none focus:ring-4 focus:ring-amber-300/50 cursor-pointer"
+              className="flex items-center justify-center space-x-2 bg-amber-400 hover:bg-amber-300 active:scale-95 text-emerald-950 font-black px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base shadow-lg transition-transform focus:outline-none focus:ring-4 focus:ring-amber-300/50 cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-6 h-6 stroke-[3]" />
-              <span>➕ Nhập Ngày Cạo Mới</span>
+              <Plus className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3] shrink-0" />
+              <span>Nhập Ngày Cạo Mới</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Main Metric Cards Grid (6 Summary Cards - Interactive Clickable) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="kpi-grid-6">
         {/* Card 1: Today's Total */}
         <div 
           onClick={openTodayDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-emerald-500 active:scale-98 transition cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-emerald-500 active:scale-98 transition cursor-pointer group"
           title="Nhấn để xem chi tiết dạng thẻ Mobile"
         >
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider group-hover:text-emerald-600 transition">Hôm nay</span>
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap group-hover:text-emerald-600 transition">Hôm nay</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition shrink-0">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400">
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-emerald-700 dark:text-emerald-400">
               {formatVND(todayTotal)}
             </div>
-            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-1">
+            <p className="kpi-sub text-gray-700 dark:text-gray-300 font-medium mt-1">
               {todayRecord ? `${formatWeight(todayRecord.degreeLatex.weight + todayRecord.cupLatex.weight)} tổng mủ` : 'Chưa nhập ngày hôm nay'}
             </p>
             <div className="mt-2 text-[10px] font-bold text-blue-600 dark:text-blue-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem chi tiết thẻ</span>
             </div>
           </div>
@@ -283,27 +283,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Card 2: Current Cycle Cumulative Total */}
         <div 
           onClick={openCycleDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border-2 border-emerald-500/60 dark:border-emerald-500/80 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-emerald-600 active:scale-98 transition relative overflow-hidden cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500/60 dark:border-emerald-500/80 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-emerald-600 active:scale-98 transition relative overflow-hidden cursor-pointer group"
           title="Nhấn để xem chi tiết dạng thẻ Mobile"
         >
-          <div className="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl-lg uppercase">
+          <div className="absolute top-0 right-0 bg-emerald-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-bl-lg uppercase">
             Cộng dồn
           </div>
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Chu kỳ này</span>
-            <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2 pt-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap text-emerald-800 dark:text-emerald-300">Chu kỳ này</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 group-hover:scale-110 transition shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-300">
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-emerald-800 dark:text-emerald-300">
               {formatVND(currentCycleTotal)}
             </div>
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold mt-1">
+            <p className="kpi-sub text-emerald-700 dark:text-emerald-400 font-bold mt-1">
               {currentCycleRecords.length} ngày cạo trong đợt
             </p>
             <div className="mt-2 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem chi tiết thẻ đợt</span>
             </div>
           </div>
@@ -312,24 +312,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Card 3: Previous Cycle Total */}
         <div
           onClick={openPreviousCycleDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/60 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-indigo-500 active:scale-98 transition cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/60 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-indigo-500 active:scale-98 transition cursor-pointer group"
           title="Nhấn để xem chi tiết chu kỳ trước"
         >
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider group-hover:text-indigo-600 transition">Chu kỳ trước</span>
-            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap group-hover:text-indigo-600 transition">Chu kỳ trước</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition shrink-0">
               <History className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-indigo-800 dark:text-indigo-300">
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-indigo-800 dark:text-indigo-300">
               {formatVND(prevCycleTotal)}
             </div>
-            <p className="text-xs text-indigo-700 dark:text-indigo-400 font-medium mt-1 truncate" title={previousCycleName}>
+            <p className="kpi-sub text-indigo-700 dark:text-indigo-400 font-medium mt-1 line-clamp-2" title={previousCycleName}>
               {prevCycleRecords.length} ngày cạo · {previousCycleName}
             </p>
             <div className="mt-2 text-[10px] font-bold text-indigo-700 dark:text-indigo-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem chi tiết chu kỳ</span>
             </div>
           </div>
@@ -338,24 +338,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Card 4: Month Total */}
         <div 
           onClick={openMonthDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-teal-500 active:scale-98 transition cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-teal-500 active:scale-98 transition cursor-pointer group"
           title="Nhấn để xem chi tiết dạng thẻ Mobile"
         >
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider group-hover:text-teal-600 transition">Tháng {currentMonth}</span>
-            <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap group-hover:text-teal-600 transition">Tháng {currentMonth}</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 group-hover:scale-110 transition shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-gray-900 dark:text-white">
               {formatVND(currentMonthTotal)}
             </div>
-            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-1">
+            <p className="kpi-sub text-gray-700 dark:text-gray-300 font-medium mt-1">
               {currentMonthRecords.length} ngày cạo trong tháng
             </p>
             <div className="mt-2 text-[10px] font-bold text-teal-600 dark:text-teal-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem chi tiết thẻ tháng</span>
             </div>
           </div>
@@ -364,24 +364,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Card 5: Year Total */}
         <div 
           onClick={openYearDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-amber-500 active:scale-98 transition cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-amber-500 active:scale-98 transition cursor-pointer group"
           title="Nhấn để xem chi tiết dạng thẻ Mobile"
         >
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider group-hover:text-amber-600 transition">Năm {currentYear}</span>
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap group-hover:text-amber-600 transition">Năm {currentYear}</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition shrink-0">
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-gray-900 dark:text-white">
               {formatVND(currentYearTotal)}
             </div>
-            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-1">
+            <p className="kpi-sub text-gray-700 dark:text-gray-300 font-medium mt-1">
               Tổng cả năm {currentYear}
             </p>
             <div className="mt-2 text-[10px] font-bold text-amber-600 dark:text-amber-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem chi tiết năm</span>
             </div>
           </div>
@@ -390,24 +390,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* Card 6: Total Tapping Days */}
         <div 
           onClick={openAllDaysDetail}
-          className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-blue-500 active:scale-98 transition cursor-pointer group"
+          className="kpi-card bg-white dark:bg-gray-800 p-3.5 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-blue-500 active:scale-98 transition cursor-pointer group"
           title="Nhấn để xem chi tiết dạng thẻ Mobile"
         >
-          <div className="flex items-center justify-between text-gray-500 dark:text-gray-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider group-hover:text-blue-600 transition">Số ngày cạo</span>
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition">
+          <div className="flex items-center justify-between gap-1.5 text-gray-500 dark:text-gray-400 mb-2">
+            <span className="kpi-title font-bold uppercase tracking-wide whitespace-nowrap group-hover:text-blue-600 transition">Số ngày cạo</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition shrink-0">
               <Banknote className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-              {totalDays} <span className="text-sm font-normal text-gray-700 dark:text-gray-300">ngày</span>
+          <div className="min-w-0">
+            <div className="kpi-value font-black text-gray-900 dark:text-white">
+              {totalDays} <span className="text-xs sm:text-sm font-normal text-gray-700 dark:text-gray-300">ngày</span>
             </div>
-            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-1">
+            <p className="kpi-sub text-gray-700 dark:text-gray-300 font-medium mt-1">
               Đã ghi nhận trong nhật ký
             </p>
             <div className="mt-2 text-[10px] font-bold text-blue-600 dark:text-blue-400 flex items-center space-x-1">
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
               <span>Xem tất cả thẻ ngày</span>
             </div>
           </div>

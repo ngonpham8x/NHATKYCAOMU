@@ -111,43 +111,43 @@ export const YearlySummaryTab: React.FC<YearlySummaryTabProps> = ({ records, set
       </div>
 
       {/* Main KPI Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="kpi-grid-4">
         {/* Total Money */}
-        <div className="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 shadow-xs">
-          <div className="text-xs font-bold uppercase text-gray-400">Tổng tiền cả năm</div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
+        <div className="kpi-card bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 shadow-xs">
+          <div className="kpi-title font-bold uppercase text-gray-400 whitespace-nowrap">Tổng tiền cả năm</div>
+          <div className="kpi-value font-black text-emerald-700 dark:text-emerald-400 mt-1">
             {formatVND(totalYearMoney)}
           </div>
           <p className="text-[11px] text-gray-500 mt-1">Toàn bộ năm {selectedYear}</p>
         </div>
 
         {/* Total Days & Cycles */}
-        <div className="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
-          <div className="text-xs font-bold uppercase text-gray-400">Số chu kỳ & Ngày cạo</div>
-          <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1">
+        <div className="kpi-card bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
+          <div className="kpi-title font-bold uppercase text-gray-400 whitespace-nowrap">Số chu kỳ & Ngày cạo</div>
+          <div className="kpi-value font-black text-gray-900 dark:text-white mt-1">
             {totalCyclesCount} <span className="text-xs font-medium text-gray-500">chu kỳ</span> / {totalTappingDays} <span className="text-xs font-medium text-gray-500">ngày</span>
           </div>
           <p className="text-[11px] text-gray-500 mt-1">Ghi nhận chính xác</p>
         </div>
 
         {/* Total Degree Latex */}
-        <div className="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
-          <div className="text-xs font-bold uppercase text-gray-400">Tổng Mủ Độ (Mủ nước)</div>
-          <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1">
+        <div className="kpi-card bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
+          <div className="kpi-title font-bold uppercase text-gray-400 whitespace-nowrap">Tổng Mủ Độ (Mủ nước)</div>
+          <div className="kpi-value font-black text-gray-900 dark:text-white mt-1">
             {formatWeight(totalDegreeWeight)}
           </div>
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-1">
+          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-1 whitespace-nowrap">
             = {formatVND(totalDegreeMoney)}
           </p>
         </div>
 
         {/* Total Cup Latex */}
-        <div className="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
-          <div className="text-xs font-bold uppercase text-gray-400">Tổng Mủ Chén (Mủ tạp)</div>
-          <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1">
+        <div className="kpi-card bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs">
+          <div className="kpi-title font-bold uppercase text-gray-400 whitespace-nowrap">Tổng Mủ Chén (Mủ tạp)</div>
+          <div className="kpi-value font-black text-gray-900 dark:text-white mt-1">
             {formatWeight(totalCupWeight)}
           </div>
-          <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold mt-1">
+          <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold mt-1 whitespace-nowrap">
             = {formatVND(totalCupMoney)}
           </p>
         </div>

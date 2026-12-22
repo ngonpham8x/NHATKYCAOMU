@@ -18,7 +18,7 @@ import {
   Eye
 } from 'lucide-react';
 import { ActiveTab } from '../types';
-import { UserProfile } from '../lib/firebase';
+import { UserProfile, canViewOtherWorkspaces } from '../lib/firebase';
 
 interface NavigationProps {
   activeTab: ActiveTab;
@@ -111,8 +111,8 @@ export const Navigation: React.FC<NavigationProps> = ({
           </button>
         </div>
 
-        {/* Mobile Admin Workspace Switcher in Drawer */}
-        {isAdmin && allUsers && allUsers.length > 0 && onChangeViewingUser && currentUser && (
+        {/* Mobile Workspace Switcher in Drawer (Restricted to authorized emails) */}
+        {canViewOtherWorkspaces(currentUser?.email) && allUsers && allUsers.length > 0 && onChangeViewingUser && currentUser && (
           <div className="lg:hidden p-3 border-b border-gray-200 dark:border-gray-800 bg-emerald-50 dark:bg-emerald-950/40">
             <div className="flex items-center space-x-1.5 mb-1.5">
               <Eye className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
