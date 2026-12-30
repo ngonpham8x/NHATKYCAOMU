@@ -120,7 +120,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   const handleExportExcel = async () => {
     const { exportToExcel } = await import('../utils/export');
-    await exportToExcel(records, title.replace(/[^a-zA-Z0-9]/g, '_'));
+    await exportToExcel(records, title.replace(/[^a-zA-Z0-9]/g, '_'), settings);
   };
 
   return (

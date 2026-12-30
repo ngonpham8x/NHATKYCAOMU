@@ -704,6 +704,16 @@ export default function App() {
   }
 
   const isAdmin = currentUser.role === 'admin';
+  const activeViewingUser = allUsers.find((u) => u.uid === activeViewingUserId);
+  const activeWorkspaceSettings: Settings =
+    activeViewingUserId && activeViewingUserId !== currentUser.uid && activeViewingUser
+      ? {
+          ...DEFAULT_SETTINGS,
+          ...(activeViewingUser.settings || {}),
+          ownerName: activeViewingUser.settings?.ownerName || activeViewingUser.displayName,
+          ownerEmail: activeViewingUser.email,
+        }
+      : settings;
 
   const handleApplyTickerPrices = (degreePrice: number, cupPrice: number) => {
     const updated = {
@@ -757,7 +767,7 @@ export default function App() {
           {activeTab === 'home' && (
             <HomeDashboard
               records={records}
-              settings={settings}
+              settings={activeWorkspaceSettings}
               onOpenAddModal={handleOpenAddModal}
               onOpenEditModal={handleOpenEditModal}
               onDeleteRecord={handleDeleteRecord}
@@ -770,7 +780,7 @@ export default function App() {
           {activeTab === 'cycle10' && (
             <Cycle10DaysTab
               records={records}
-              settings={settings}
+              settings={activeWorkspaceSettings}
               onSaveRecord={handleSaveRecord}
               onDeleteRecord={handleDeleteRecord}
               onNavigateToTab={setActiveTab}
@@ -780,7 +790,7 @@ export default function App() {
           {activeTab === 'logs' && (
             <DailyLogList
               records={records}
-              settings={settings}
+              settings={activeWorkspaceSettings}
               onOpenAddModal={handleOpenAddModal}
               onOpenEditModal={handleOpenEditModal}
               onDeleteRecord={handleDeleteRecord}
@@ -790,7 +800,7 @@ export default function App() {
           {activeTab === 'cycles' && (
             <SavedCyclesTab
               records={records}
-              settings={settings}
+              settings={activeWorkspaceSettings}
               onOpenEditModal={handleOpenEditModal}
               onNavigateToTab={setActiveTab}
             />
@@ -798,15 +808,15 @@ export default function App() {
 
           {activeTab === 'analytics' && (
             <Suspense fallback={<DeferredTabFallback />}>
-              <AnalyticsTab records={records} settings={settings} />
+              <AnalyticsTab records={records} settings={activeWorkspaceSettings} />
             </Suspense>
           )}
 
-          {activeTab === 'yearly' && <YearlySummaryTab records={records} settings={settings} />}
+          {activeTab === 'yearly' && <YearlySummaryTab records={records} settings={activeWorkspaceSettings} />}
 
           {activeTab === 'export' && (
             <Suspense fallback={<DeferredTabFallback />}>
-              <ExportTab records={records} settings={settings} />
+              <ExportTab records={records} settings={activeWorkspaceSettings} />
             </Suspense>
           )}
 

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { HarvestRecord, Settings } from '../types';
 import { exportToExcel, exportToPDF, triggerPrint } from '../utils/export';
+import { getCycleInfo, getCyclesForMonth } from '../utils/calculations';
 import { ShareModal } from './ShareModal';
 
 interface ExportTabProps {
@@ -21,8 +22,15 @@ interface ExportTabProps {
 export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
   const [exportMonth, setExportMonth] = useState<string>('ALL');
   const [exportYear, setExportYear] = useState<string>('ALL');
+  const [exportCycle, setExportCycle] = useState<string>('ALL');
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
+
+  const cycleOptions = React.useMemo(() => {
+    const yearNum = exportYear !== 'ALL' ? parseInt(exportYear, 10) : new Date().getFullYear();
+    const monthNum = exportMonth !== 'ALL' ? parseInt(exportMonth, 10) : new Date().getMonth() + 1;
+    return getCyclesForMonth(yearNum, monthNum, settings);
+  }, [exportYear, exportMonth, settings]);
 
   // Filter records for export
   const filteredRecords = records.filter((r) => {
@@ -30,6 +38,10 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
     if (exportMonth !== 'ALL') {
       const m = parseInt(r.date.substring(5, 7), 10);
       if (m !== parseInt(exportMonth, 10)) return false;
+    }
+    if (exportCycle !== 'ALL') {
+      const cycle = getCycleInfo(r.date, settings);
+      if (cycle.cycleNum !== parseInt(exportCycle, 10)) return false;
     }
     return true;
   });
@@ -42,9 +54,9 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
   };
 
   const getRecordsToExport = (): HarvestRecord[] => {
-    if (filteredRecords.length > 0) return filteredRecords;
-    if (records.length > 0) return records;
-    return [];
+    const hasFilter = exportMonth !== 'ALL' || exportYear !== 'ALL' || exportCycle !== 'ALL';
+    if (hasFilter) return filteredRecords;
+    return records;
   };
 
   const handleExportExcel = async () => {
@@ -53,9 +65,12 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
       return;
     }
     const recs = getRecordsToExport();
-    if (recs.length === 0) return;
+    if (recs.length === 0) {
+      notifyExport('⚠️ Không có ngày cạo nào trong khoảng thời gian đã chọn để xuất Excel!', 'warning');
+      return;
+    }
 
-    const title = `Bao_Cao_Mu_Cao_Su_${exportYear}_${exportMonth}`;
+    const title = `Bao_Cao_Mu_Cao_Su_${exportYear}_${exportMonth}${exportCycle !== 'ALL' ? `_Dot${exportCycle}` : ''}`;
     await exportToExcel(recs, title, settings);
     notifyExport('✅ Đã khởi tạo tải file Excel (.xls) thành công! Kiểm tra thư mục Tải về trên thiết bị.', 'success');
   };
@@ -66,7 +81,10 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
       return;
     }
     const recs = getRecordsToExport();
-    if (recs.length === 0) return;
+    if (recs.length === 0) {
+      notifyExport('⚠️ Không có ngày cạo nào trong khoảng thời gian đã chọn để xuất PDF!', 'warning');
+      return;
+    }
 
     setIsExportingPdf(true);
     try {
@@ -87,7 +105,10 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
       return;
     }
     const recs = getRecordsToExport();
-    if (recs.length === 0) return;
+    if (recs.length === 0) {
+      notifyExport('⚠️ Không có ngày cạo nào trong khoảng thời gian đã chọn để chia sẻ!', 'warning');
+      return;
+    }
 
     setIsShareModalOpen(true);
   };
@@ -128,7 +149,7 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
           <span>1. Chọn khoảng thời gian xuất báo cáo</span>
         </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
               Tháng
@@ -142,6 +163,24 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                 <option key={m} value={m.toString()}>
                   Tháng {m}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+              Đợt / Chu kỳ
+            </label>
+            <select
+              value={exportCycle}
+              onChange={(e) => setExportCycle(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white font-bold text-xs focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="ALL">-- Tất cả các đợt --</option>
+              {cycleOptions.map((c) => (
+                <option key={c.cycleNum} value={c.cycleNum.toString()}>
+                  {c.label}
                 </option>
               ))}
             </select>
@@ -254,7 +293,7 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
           </div>
 
           <button
-            onClick={triggerPrint}
+            onClick={() => triggerPrint(getRecordsToExport(), settings)}
             id="export-print-btn"
             className="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2 cursor-pointer"
           >

@@ -1,8 +1,426 @@
 import { HarvestRecord, Settings } from '../types';
 import { formatDateVN, formatVND, formatWeight, formatDegree, getCycleInfo } from './calculations';
 import { formatZaloShareText } from './share';
+import { auth, canViewOtherWorkspaces } from '../lib/firebase';
 
 export { formatZaloShareText } from './share';
+
+export const PAYMENT_SLIP_FONT = "'Times New Roman', Times, serif";
+
+export function isPaymentSlipAccount(email?: string | null): boolean {
+  return canViewOtherWorkspaces(email ?? auth.currentUser?.email);
+}
+
+interface PaymentSlipRow {
+  dateStr: string;
+  weight: number;
+  degree: number;
+  price: number;
+  amount: number;
+}
+
+interface PaymentSlipData {
+  startDateVN: string;
+  endDateVN: string;
+  customerName: string;
+  rows: PaymentSlipRow[];
+  totalDegreeWeight: number;
+  totalDegreeMoney: number;
+  muTapWeight: number;
+  muTapUnitPriceText: string;
+  muTapMoney: number;
+  grandTotal: number;
+}
+
+function formatSlipNumber(value: number): string {
+  if (!value || isNaN(value)) return '0';
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function formatSlipMoney(value: number): string {
+  const rounded = Math.round(value || 0);
+  if (rounded <= 0) return '-';
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 0,
+  }).format(rounded);
+}
+
+function toLocalISODate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function buildPaymentSlipData(records: HarvestRecord[], settings?: Settings): PaymentSlipData {
+  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+
+  let startDate = '';
+  let endDate = '';
+  let expandCalendarDays = false;
+
+  if (sorted.length === 0) {
+    const cycle = getCycleInfo(undefined, settings);
+    startDate = cycle.startDate;
+    endDate = cycle.endDate;
+    expandCalendarDays = true;
+  } else {
+    const firstCycle = getCycleInfo(sorted[0].date, settings);
+    const isSingleCycle = sorted.every((r) => getCycleInfo(r.date, settings).key === firstCycle.key);
+
+    if (isSingleCycle) {
+      startDate = firstCycle.startDate;
+      endDate = firstCycle.endDate;
+      expandCalendarDays = true;
+    } else {
+      startDate = sorted[0].date;
+      endDate = sorted[sorted.length - 1].date;
+      const startObj = new Date(`${startDate}T00:00:00`);
+      const endObj = new Date(`${endDate}T00:00:00`);
+      const diffDays = Math.round((endObj.getTime() - startObj.getTime()) / 86400000) + 1;
+      expandCalendarDays = diffDays > 0 && diffDays <= 31;
+    }
+  }
+
+  const nonZeroPriceRecord = sorted.find((r) => (r.degreeLatex?.pricePerDegree || 0) > 0);
+  const fallbackDegreePrice = nonZeroPriceRecord?.degreeLatex.pricePerDegree || settings?.defaultDegreePrice || 0;
+
+  const rows: PaymentSlipRow[] = [];
+
+  if (expandCalendarDays) {
+    const recordsByDate = new Map<string, HarvestRecord[]>();
+    sorted.forEach((r) => {
+      const list = recordsByDate.get(r.date) || [];
+      list.push(r);
+      recordsByDate.set(r.date, list);
+    });
+
+    const cursor = new Date(`${startDate}T00:00:00`);
+    const endLimit = new Date(`${endDate}T00:00:00`);
+
+    while (cursor <= endLimit) {
+      const iso = toLocalISODate(cursor);
+      const dayRecords = recordsByDate.get(iso);
+      if (dayRecords && dayRecords.length > 0) {
+        dayRecords.forEach((r) => {
+          const weight = r.degreeLatex?.weight || 0;
+          const degree = r.degreeLatex?.degree || 0;
+          const price = r.degreeLatex?.pricePerDegree || fallbackDegreePrice;
+          const amount = r.degreeLatex?.total || 0;
+          rows.push({
+            dateStr: formatDateVN(r.date),
+            weight,
+            degree,
+            price,
+            amount,
+          });
+        });
+      } else {
+        rows.push({
+          dateStr: formatDateVN(iso),
+          weight: 0,
+          degree: 0,
+          price: fallbackDegreePrice,
+          amount: 0,
+        });
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  } else {
+    sorted.forEach((r) => {
+      rows.push({
+        dateStr: formatDateVN(r.date),
+        weight: r.degreeLatex?.weight || 0,
+        degree: r.degreeLatex?.degree || 0,
+        price: r.degreeLatex?.pricePerDegree || fallbackDegreePrice,
+        amount: r.degreeLatex?.total || 0,
+      });
+    });
+  }
+
+  const totalDegreeWeight = sorted.reduce((s, r) => s + (r.degreeLatex?.weight || 0), 0);
+  const totalDegreeMoney = sorted.reduce((s, r) => s + (r.degreeLatex?.total || 0), 0);
+  const muTapWeight = sorted.reduce(
+    (s, r) => s + (r.scrapLatex?.weight || 0) + (r.cupLatex?.weight || 0),
+    0
+  );
+  const muTapMoney = sorted.reduce(
+    (s, r) => s + (r.scrapLatex?.total || 0) + (r.cupLatex?.total || 0),
+    0
+  );
+
+  let muTapUnitPriceText = '';
+  if (muTapWeight > 0 && muTapMoney > 0) {
+    const avgPrice = Math.round(muTapMoney / muTapWeight);
+    if (avgPrice >= 1000) {
+      muTapUnitPriceText = avgPrice % 1000 === 0
+        ? String(avgPrice / 1000)
+        : String(Number((avgPrice / 1000).toFixed(2)));
+    } else {
+      muTapUnitPriceText = formatSlipNumber(avgPrice);
+    }
+  } else if (muTapWeight > 0) {
+    muTapUnitPriceText = '0';
+  }
+
+  const grandTotal = totalDegreeMoney + muTapMoney;
+  const customerName = (settings?.ownerName || 'Khách hàng').trim().toUpperCase();
+
+  return {
+    startDateVN: formatDateVN(startDate),
+    endDateVN: formatDateVN(endDate),
+    customerName,
+    rows,
+    totalDegreeWeight,
+    totalDegreeMoney,
+    muTapWeight,
+    muTapUnitPriceText,
+    muTapMoney,
+    grandTotal,
+  };
+}
+
+function buildPaymentSlipBodyHtml(slip: PaymentSlipData, forExcel: boolean): string {
+  const cellBorder = 'border: 1px solid #000000;';
+  const fontCss = `font-family: ${PAYMENT_SLIP_FONT}; color: #000000;`;
+
+  const rowsHtml = slip.rows
+    .map((row) => {
+      const amountCell = forExcel
+        ? `<td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: right; background-color: #ffffff; mso-number-format:'#,##0;-#,##0;&quot;-&quot;';">${Math.round(row.amount)}</td>`
+        : `<td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: right; background-color: #ffffff;">${formatSlipMoney(row.amount)}</td>`;
+
+      return `
+        <tr>
+          <td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: center; background-color: #ffffff;">${row.dateStr}</td>
+          <td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: center; background-color: #ffffff;">${formatSlipNumber(row.weight)}</td>
+          <td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: center; background-color: #ffffff;">${formatSlipNumber(row.degree)}</td>
+          <td style="${fontCss} ${cellBorder} padding: 5px 8px; font-size: 11.5pt; text-align: center; background-color: #ffffff;">${formatSlipNumber(row.price)}</td>
+          ${amountCell}
+        </tr>
+      `;
+    })
+    .join('');
+
+  const muTapAmountCell = forExcel
+    ? `<td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: right; mso-number-format:'#,##0;-#,##0;&quot;-&quot;';">${Math.round(slip.muTapMoney)}</td>`
+    : `<td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: right;">${formatSlipMoney(slip.muTapMoney)}</td>`;
+
+  const grandTotalCell = forExcel
+    ? `<td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: right; mso-number-format:'#,##0;-#,##0;&quot;-&quot;';">${Math.round(slip.grandTotal)}</td>`
+    : `<td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: right;">${formatSlipMoney(slip.grandTotal)}</td>`;
+
+  return `
+    <div style="${fontCss} width: 100%; background-color: #ffffff;">
+      <table style="${fontCss} width: 100%; border-collapse: collapse; table-layout: fixed;">
+        <colgroup>
+          <col style="width: 21%;" />
+          <col style="width: 17%;" />
+          <col style="width: 20%;" />
+          <col style="width: 15%;" />
+          <col style="width: 27%;" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th colspan="5" style="${fontCss} border: none; padding: 2px 4px; text-align: center; font-size: 15pt; font-weight: bold; background-color: #ffffff;">
+              PHIẾU THANH TOÁN TIỀN MỦ NƯỚC
+            </th>
+          </tr>
+          <tr>
+            <th colspan="5" style="${fontCss} border: none; padding: 2px 4px; text-align: center; font-size: 11.5pt; font-weight: bold; background-color: #ffffff;">
+              Từ ngày: ${slip.startDateVN} - ${slip.endDateVN}
+            </th>
+          </tr>
+          <tr>
+            <th colspan="5" style="${fontCss} border: none; padding: 2px 4px 10px 4px; text-align: center; font-size: 11.5pt; font-weight: bold; background-color: #ffffff;">
+              KHÁCH HÀNG: ${slip.customerName}
+            </th>
+          </tr>
+          <tr>
+            <th style="${fontCss} ${cellBorder} padding: 7px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Ngày</th>
+            <th style="${fontCss} ${cellBorder} padding: 7px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Số Ký</th>
+            <th style="${fontCss} ${cellBorder} padding: 7px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Hàm Lượng</th>
+            <th style="${fontCss} ${cellBorder} padding: 7px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Giá</th>
+            <th style="${fontCss} ${cellBorder} padding: 7px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Thành Tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr>
+            <td style="${fontCss} ${cellBorder} padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">Tổng</td>
+            <td style="${fontCss} ${cellBorder} padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;">${formatSlipNumber(slip.totalDegreeWeight)}</td>
+            <td style="${fontCss} ${cellBorder} padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;"></td>
+            <td style="${fontCss} ${cellBorder} padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: center; background-color: #D9D9D9;"></td>
+            <td style="${fontCss} ${cellBorder} padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: right; background-color: #D9D9D9;"></td>
+          </tr>
+          <tr>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: center;">MỦ TẠP</td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: center;">${formatSlipNumber(slip.muTapWeight)}</td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: center;"></td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; text-align: center;">${slip.muTapUnitPriceText}</td>
+            ${muTapAmountCell}
+          </tr>
+          <tr>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt;"></td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt;"></td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt;"></td>
+            <td style="${fontCss} border: none; padding: 6px 8px; font-size: 11.5pt; font-weight: bold; text-align: center;">TỔNG</td>
+            ${grandTotalCell}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function exportPaymentSlipCanvasPdf(
+  JsPdf: any,
+  slip: PaymentSlipData,
+  filename: string
+): Promise<void> {
+  const pdf = new JsPdf({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = 1000;
+  const pageHeight = 1414;
+  const margin = 65;
+  const tableWidth = pageWidth - margin * 2;
+  const colWeights = [0.21, 0.17, 0.20, 0.15, 0.27];
+  const widths = colWeights.map((w) => w * tableWidth);
+  const headers = ['Ngày', 'Số Ký', 'Hàm Lượng', 'Giá', 'Thành Tiền'];
+  const headerTop = 160;
+  const headerHeight = 42;
+  const rowHeight = 36;
+  const rowsPerPage = Math.max(1, Math.floor((pageHeight - headerTop - headerHeight - 170) / rowHeight));
+
+  for (let pageStart = 0; pageStart < slip.rows.length || pageStart === 0; pageStart += rowsPerPage) {
+    const canvas = document.createElement('canvas');
+    canvas.width = pageWidth;
+    canvas.height = pageHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Trình duyệt không hỗ trợ Canvas để tạo PDF');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, pageWidth, pageHeight);
+
+    ctx.fillStyle = '#000000';
+    ctx.textAlign = 'center';
+    ctx.font = `700 28px ${PAYMENT_SLIP_FONT}`;
+    ctx.fillText('PHIẾU THANH TOÁN TIỀN MỦ NƯỚC', pageWidth / 2, 74);
+
+    ctx.font = `700 20px ${PAYMENT_SLIP_FONT}`;
+    ctx.fillText(`Từ ngày: ${slip.startDateVN} - ${slip.endDateVN}`, pageWidth / 2, 108);
+    ctx.fillText(`KHÁCH HÀNG: ${slip.customerName}`, pageWidth / 2, 138);
+
+    let x = margin;
+    headers.forEach((header, idx) => {
+      ctx.fillStyle = '#D9D9D9';
+      ctx.fillRect(x, headerTop, widths[idx], headerHeight);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, headerTop, widths[idx], headerHeight);
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 19px ${PAYMENT_SLIP_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(header, x + widths[idx] / 2, headerTop + 28);
+      x += widths[idx];
+    });
+
+    const pageRows = slip.rows.slice(pageStart, pageStart + rowsPerPage);
+    let y = headerTop + headerHeight;
+
+    pageRows.forEach((row) => {
+      const values = [
+        row.dateStr,
+        formatSlipNumber(row.weight),
+        formatSlipNumber(row.degree),
+        formatSlipNumber(row.price),
+        formatSlipMoney(row.amount),
+      ];
+      x = margin;
+      values.forEach((val, idx) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y, widths[idx], rowHeight);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x, y, widths[idx], rowHeight);
+        ctx.fillStyle = '#000000';
+        ctx.font = `400 19px ${PAYMENT_SLIP_FONT}`;
+        if (idx === 4) {
+          ctx.textAlign = 'right';
+          ctx.fillText(val, x + widths[idx] - 14, y + 25);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(val, x + widths[idx] / 2, y + 25);
+        }
+        x += widths[idx];
+      });
+      y += rowHeight;
+    });
+
+    const isLastPage = pageStart + rowsPerPage >= slip.rows.length;
+    if (isLastPage) {
+      // Tổng row inside bordered table
+      const sumValues = ['Tổng', formatSlipNumber(slip.totalDegreeWeight), '', '', ''];
+      x = margin;
+      sumValues.forEach((val, idx) => {
+        ctx.fillStyle = '#D9D9D9';
+        ctx.fillRect(x, y, widths[idx], rowHeight);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, widths[idx], rowHeight);
+        if (val) {
+          ctx.fillStyle = '#000000';
+          ctx.font = `700 19px ${PAYMENT_SLIP_FONT}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(val, x + widths[idx] / 2, y + 25);
+        }
+        x += widths[idx];
+      });
+      y += rowHeight;
+
+      // MỦ TẠP borderless row
+      const muTapVals = [
+        'MỦ TẠP',
+        formatSlipNumber(slip.muTapWeight),
+        '',
+        slip.muTapUnitPriceText,
+        formatSlipMoney(slip.muTapMoney),
+      ];
+      x = margin;
+      muTapVals.forEach((val, idx) => {
+        if (val) {
+          ctx.fillStyle = '#000000';
+          ctx.font = `400 19px ${PAYMENT_SLIP_FONT}`;
+          if (idx === 4) {
+            ctx.textAlign = 'right';
+            ctx.fillText(val, x + widths[idx] - 14, y + 27);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.fillText(val, x + widths[idx] / 2, y + 27);
+          }
+        }
+        x += widths[idx];
+      });
+      y += rowHeight;
+
+      // TỔNG borderless row
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 19px ${PAYMENT_SLIP_FONT}`;
+      ctx.textAlign = 'center';
+      const col3X = margin + widths[0] + widths[1] + widths[2];
+      ctx.fillText('TỔNG', col3X + widths[3] / 2, y + 27);
+      const col4X = col3X + widths[3];
+      ctx.textAlign = 'right';
+      ctx.fillText(formatSlipMoney(slip.grandTotal), col4X + widths[4] - 14, y + 27);
+    }
+
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+    if (!isLastPage) pdf.addPage();
+  }
+
+  pdf.save(filename);
+}
 
 function safePdfAmount(value: number): string {
   return formatVND(value).replace(/đ/g, 'VND');
@@ -123,6 +541,36 @@ async function exportCanvasPdf(
  */
 export async function exportToExcel(records: HarvestRecord[], title: string = 'Bao_Cao_Mu_Cao_Su', settings?: Settings): Promise<void> {
   try {
+    if (isPaymentSlipAccount()) {
+      const slip = buildPaymentSlipData(records, settings);
+      const slipBody = buildPaymentSlipBodyHtml(slip, true);
+      const excelSlipHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta http-equiv="content-type" content="text/plain; charset=UTF-8"/>
+          <style>
+            body { font-family: ${PAYMENT_SLIP_FONT}; color: #000000; }
+            table, th, td { font-family: ${PAYMENT_SLIP_FONT}; color: #000000; }
+          </style>
+        </head>
+        <body>
+          ${slipBody}
+        </body>
+        </html>
+      `;
+      const blob = new Blob(['\uFEFF' + excelSlipHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const cleanTitle = title.replace(/[^a-zA-Z0-9_\u00C0-\u024F]/g, '_');
+      link.href = url;
+      link.download = `${cleanTitle}_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return;
+    }
+
     const XLSX = await import('xlsx');
     const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -359,149 +807,158 @@ export async function exportToPDF(
     import('jspdf'),
     import('html2canvas'),
   ]);
+  const usePaymentSlip = isPaymentSlipAccount();
   const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
-
-  // Calculate totals
-  const totalDegreeWeight = sorted.reduce((s, r) => s + r.degreeLatex.weight, 0);
-  const totalDegreeMoney = sorted.reduce((s, r) => s + r.degreeLatex.total, 0);
-  const totalCupWeight = sorted.reduce((s, r) => s + r.cupLatex.weight, 0);
-  const totalCupMoney = sorted.reduce((s, r) => s + r.cupLatex.total, 0);
-  const totalScrapWeight = sorted.reduce((s, r) => s + (r.scrapLatex?.weight || 0), 0);
-  const totalScrapMoney = sorted.reduce((s, r) => s + (r.scrapLatex?.total || 0), 0);
-  const totalMoney = sorted.reduce((s, r) => s + r.dailyTotal, 0);
+  const slipData = usePaymentSlip ? buildPaymentSlipData(sorted, settings) : null;
 
   // Create temporary container styled cleanly off-screen for html2canvas
   const container = document.createElement('div');
   container.style.position = 'absolute';
   container.style.left = '-9999px';
   container.style.top = '0';
-  container.style.width = '800px';
+  container.style.width = usePaymentSlip ? '720px' : '800px';
   container.style.backgroundColor = '#ffffff';
-  container.style.color = '#111827';
-  container.style.fontFamily = 'Arial, "Segoe UI", Roboto, sans-serif';
-  container.style.padding = '30px';
+  container.style.color = usePaymentSlip ? '#000000' : '#111827';
+  container.style.fontFamily = usePaymentSlip
+    ? PAYMENT_SLIP_FONT
+    : 'Arial, "Segoe UI", Roboto, sans-serif';
+  container.style.padding = usePaymentSlip ? '36px 40px' : '30px';
   container.style.boxSizing = 'border-box';
   container.style.opacity = '1';
   container.style.visibility = 'visible';
 
-  // Build HTML report template
-  let tableRowsHtml = '';
-  let runningSum = 0;
+  if (usePaymentSlip && slipData) {
+    container.innerHTML = buildPaymentSlipBodyHtml(slipData, false);
+  } else {
+    // Calculate totals
+    const totalDegreeWeight = sorted.reduce((s, r) => s + r.degreeLatex.weight, 0);
+    const totalDegreeMoney = sorted.reduce((s, r) => s + r.degreeLatex.total, 0);
+    const totalCupWeight = sorted.reduce((s, r) => s + r.cupLatex.weight, 0);
+    const totalCupMoney = sorted.reduce((s, r) => s + r.cupLatex.total, 0);
+    const totalScrapWeight = sorted.reduce((s, r) => s + (r.scrapLatex?.weight || 0), 0);
+    const totalScrapMoney = sorted.reduce((s, r) => s + (r.scrapLatex?.total || 0), 0);
+    const totalMoney = sorted.reduce((s, r) => s + r.dailyTotal, 0);
 
-  sorted.forEach((r, idx) => {
-    runningSum += r.dailyTotal;
-    const cycle = getCycleInfo(r.date);
-    tableRowsHtml += `
-      <tr style="border-bottom: 1px solid #e5e7eb; background-color: ${idx % 2 === 0 ? '#ffffff' : '#f9fafb'}; page-break-inside: avoid; break-inside: avoid;">
-        <td style="padding: 8px; font-size: 11px; text-align: center;">${idx + 1}</td>
-        <td style="padding: 8px; font-size: 11px; font-weight: bold;">
-          ${formatDateVN(r.date)}
-          ${r.time ? `<div style="font-size: 9px; color: #b45309; font-weight: normal;">⏰ ${r.time}</div>` : ''}
-        </td>
-        <td style="padding: 8px; font-size: 11px;">Đợt ${cycle.cycleNum}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.weight > 0 ? formatWeight(r.degreeLatex.weight) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.degree > 0 ? formatDegree(r.degreeLatex.degree) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right; color: #047857; font-weight: bold;">${r.degreeLatex.total > 0 ? formatVND(r.degreeLatex.total) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.cupLatex.weight > 0 ? formatWeight(r.cupLatex.weight) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right; color: #b45309; font-weight: bold;">${r.cupLatex.total > 0 ? formatVND(r.cupLatex.total) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right;">${(r.scrapLatex?.weight || 0) > 0 ? formatWeight(r.scrapLatex?.weight || 0) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right; color: #d97706; font-weight: bold;">${(r.scrapLatex?.total || 0) > 0 ? formatVND(r.scrapLatex?.total || 0) : '-'}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #065f46;">${formatVND(r.dailyTotal)}</td>
-        <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #92400e;">${formatVND(runningSum)}</td>
-      </tr>
+    // Build HTML report template
+    let tableRowsHtml = '';
+    let runningSum = 0;
+
+    sorted.forEach((r, idx) => {
+      runningSum += r.dailyTotal;
+      const cycle = getCycleInfo(r.date);
+      tableRowsHtml += `
+        <tr style="border-bottom: 1px solid #e5e7eb; background-color: ${idx % 2 === 0 ? '#ffffff' : '#f9fafb'}; page-break-inside: avoid; break-inside: avoid;">
+          <td style="padding: 8px; font-size: 11px; text-align: center;">${idx + 1}</td>
+          <td style="padding: 8px; font-size: 11px; font-weight: bold;">
+            ${formatDateVN(r.date)}
+            ${r.time ? `<div style="font-size: 9px; color: #b45309; font-weight: normal;">⏰ ${r.time}</div>` : ''}
+          </td>
+          <td style="padding: 8px; font-size: 11px;">Đợt ${cycle.cycleNum}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.weight > 0 ? formatWeight(r.degreeLatex.weight) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.degree > 0 ? formatDegree(r.degreeLatex.degree) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; color: #047857; font-weight: bold;">${r.degreeLatex.total > 0 ? formatVND(r.degreeLatex.total) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.cupLatex.weight > 0 ? formatWeight(r.cupLatex.weight) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; color: #b45309; font-weight: bold;">${r.cupLatex.total > 0 ? formatVND(r.cupLatex.total) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right;">${(r.scrapLatex?.weight || 0) > 0 ? formatWeight(r.scrapLatex?.weight || 0) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; color: #d97706; font-weight: bold;">${(r.scrapLatex?.total || 0) > 0 ? formatVND(r.scrapLatex?.total || 0) : '-'}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #065f46;">${formatVND(r.dailyTotal)}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #92400e;">${formatVND(runningSum)}</td>
+        </tr>
+      `;
+    });
+
+    container.innerHTML = `
+      <div style="border-bottom: 3px solid #047857; padding-bottom: 12px; margin-bottom: 16px;">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #047857; text-transform: uppercase;">
+          ${reportTitle}
+        </h1>
+        <div style="margin-top: 6px; font-size: 12px; color: #374151; display: flex; justify-content: space-between;">
+          <span><strong>Chủ vườn:</strong> ${settings.ownerName || 'Phạm Duy Ngôn'} - ${settings.rubberFieldName || 'Lô cạo mủ'}</span>
+          <span><strong>Ngày xuất:</strong> ${formatDateVN(new Date().toISOString().slice(0, 10))}</span>
+        </div>
+      </div>
+
+      <!-- Summary Metrics -->
+      <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+        <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Số ngày cạo</div>
+          <div style="font-size: 14px; font-weight: 900; color: #047857;">${sorted.length} ngày</div>
+        </div>
+        <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Mủ độ</div>
+          <div style="font-size: 14px; font-weight: 900; color: #047857;">${formatWeight(totalDegreeWeight)}</div>
+          <div style="font-size: 9px; color: #047857;">(${formatVND(totalDegreeMoney)})</div>
+        </div>
+        <div style="flex: 1; background-color: #fffbeb; border: 1px solid #fde68a; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 9px; font-weight: bold; color: #92400e; text-transform: uppercase;">Mủ chén</div>
+          <div style="font-size: 14px; font-weight: 900; color: #b45309;">${formatWeight(totalCupWeight)}</div>
+          <div style="font-size: 9px; color: #b45309;">(${formatVND(totalCupMoney)})</div>
+        </div>
+        <div style="flex: 1; background-color: #fff7ed; border: 1px solid #fed7aa; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 9px; font-weight: bold; color: #c2410c; text-transform: uppercase;">Mủ tạp</div>
+          <div style="font-size: 14px; font-weight: 900; color: #ea580c;">${formatWeight(totalScrapWeight)}</div>
+          <div style="font-size: 9px; color: #ea580c;">(${formatVND(totalScrapMoney)})</div>
+        </div>
+        <div style="flex: 1.2; background-color: #047857; color: #ffffff; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: #fef3c7;">TỔNG THU NHẬP</div>
+          <div style="font-size: 14px; font-weight: 900; color: #fde047;">${formatVND(totalMoney)}</div>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+        <thead>
+          <tr style="background-color: #047857; color: #ffffff; font-weight: bold; text-align: left;">
+            <th style="padding: 6px; text-align: center;">STT</th>
+            <th style="padding: 6px;">Ngày</th>
+            <th style="padding: 6px;">Đợt</th>
+            <th style="padding: 6px; text-align: right;">Kg độ</th>
+            <th style="padding: 6px; text-align: right;">Độ</th>
+            <th style="padding: 6px; text-align: right;">Tiền độ</th>
+            <th style="padding: 6px; text-align: right;">Kg chén</th>
+            <th style="padding: 6px; text-align: right;">Tiền chén</th>
+            <th style="padding: 6px; text-align: right;">Kg tạp</th>
+            <th style="padding: 6px; text-align: right;">Tiền tạp</th>
+            <th style="padding: 6px; text-align: right;">Tổng ngày</th>
+            <th style="padding: 6px; text-align: right;">Cộng dồn</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRowsHtml}
+        </tbody>
+        <tfoot>
+          <tr style="background-color: #d1fae5; font-weight: bold; border-top: 2px solid #047857; page-break-inside: avoid; break-inside: avoid;">
+            <td style="padding: 8px; text-align: center;" colspan="3">TỔNG CỘNG (${sorted.length} ngày)</td>
+            <td style="padding: 8px; text-align: right; color: #047857;">${formatWeight(totalDegreeWeight)}</td>
+            <td style="padding: 8px; text-align: right;">-</td>
+            <td style="padding: 8px; text-align: right; color: #047857;">${formatVND(totalDegreeMoney)}</td>
+            <td style="padding: 8px; text-align: right; color: #b45309;">${formatWeight(totalCupWeight)}</td>
+            <td style="padding: 8px; text-align: right; color: #b45309;">${formatVND(totalCupMoney)}</td>
+            <td style="padding: 8px; text-align: right; color: #ea580c;">${formatWeight(totalScrapWeight)}</td>
+            <td style="padding: 8px; text-align: right; color: #ea580c;">${formatVND(totalScrapMoney)}</td>
+            <td style="padding: 8px; text-align: right; color: #047857; font-size: 11px;">${formatVND(totalMoney)}</td>
+            <td style="padding: 8px; text-align: right; color: #b45309; font-size: 11px;">${formatVND(totalMoney)}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div style="margin-top: 24px; text-align: right; font-size: 11px; color: #4b5563; page-break-inside: avoid; break-inside: avoid;">
+        <em>Ký tên chủ vườn (${settings.ownerName || 'Phạm Duy Ngôn'}): ______________________</em>
+      </div>
     `;
-  });
-
-  container.innerHTML = `
-    <div style="border-bottom: 3px solid #047857; padding-bottom: 12px; margin-bottom: 16px;">
-      <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #047857; text-transform: uppercase;">
-        ${reportTitle}
-      </h1>
-      <div style="margin-top: 6px; font-size: 12px; color: #374151; display: flex; justify-content: space-between;">
-        <span><strong>Chủ vườn:</strong> ${settings.ownerName || 'Phạm Duy Ngôn'} - ${settings.rubberFieldName || 'Lô cạo mủ'}</span>
-        <span><strong>Ngày xuất:</strong> ${formatDateVN(new Date().toISOString().slice(0, 10))}</span>
-      </div>
-    </div>
-
-    <!-- Summary Metrics -->
-    <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-      <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
-        <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Số ngày cạo</div>
-        <div style="font-size: 14px; font-weight: 900; color: #047857;">${sorted.length} ngày</div>
-      </div>
-      <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
-        <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Mủ độ</div>
-        <div style="font-size: 14px; font-weight: 900; color: #047857;">${formatWeight(totalDegreeWeight)}</div>
-        <div style="font-size: 9px; color: #047857;">(${formatVND(totalDegreeMoney)})</div>
-      </div>
-      <div style="flex: 1; background-color: #fffbeb; border: 1px solid #fde68a; padding: 8px; border-radius: 8px; text-align: center;">
-        <div style="font-size: 9px; font-weight: bold; color: #92400e; text-transform: uppercase;">Mủ chén</div>
-        <div style="font-size: 14px; font-weight: 900; color: #b45309;">${formatWeight(totalCupWeight)}</div>
-        <div style="font-size: 9px; color: #b45309;">(${formatVND(totalCupMoney)})</div>
-      </div>
-      <div style="flex: 1; background-color: #fff7ed; border: 1px solid #fed7aa; padding: 8px; border-radius: 8px; text-align: center;">
-        <div style="font-size: 9px; font-weight: bold; color: #c2410c; text-transform: uppercase;">Mủ tạp</div>
-        <div style="font-size: 14px; font-weight: 900; color: #ea580c;">${formatWeight(totalScrapWeight)}</div>
-        <div style="font-size: 9px; color: #ea580c;">(${formatVND(totalScrapMoney)})</div>
-      </div>
-      <div style="flex: 1.2; background-color: #047857; color: #ffffff; padding: 8px; border-radius: 8px; text-align: center;">
-        <div style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: #fef3c7;">TỔNG THU NHẬP</div>
-        <div style="font-size: 14px; font-weight: 900; color: #fde047;">${formatVND(totalMoney)}</div>
-      </div>
-    </div>
-
-    <!-- Data Table -->
-    <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
-      <thead>
-        <tr style="background-color: #047857; color: #ffffff; font-weight: bold; text-align: left;">
-          <th style="padding: 6px; text-align: center;">STT</th>
-          <th style="padding: 6px;">Ngày</th>
-          <th style="padding: 6px;">Đợt</th>
-          <th style="padding: 6px; text-align: right;">Kg độ</th>
-          <th style="padding: 6px; text-align: right;">Độ</th>
-          <th style="padding: 6px; text-align: right;">Tiền độ</th>
-          <th style="padding: 6px; text-align: right;">Kg chén</th>
-          <th style="padding: 6px; text-align: right;">Tiền chén</th>
-          <th style="padding: 6px; text-align: right;">Kg tạp</th>
-          <th style="padding: 6px; text-align: right;">Tiền tạp</th>
-          <th style="padding: 6px; text-align: right;">Tổng ngày</th>
-          <th style="padding: 6px; text-align: right;">Cộng dồn</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${tableRowsHtml}
-      </tbody>
-      <tfoot>
-        <tr style="background-color: #d1fae5; font-weight: bold; border-top: 2px solid #047857; page-break-inside: avoid; break-inside: avoid;">
-          <td style="padding: 8px; text-align: center;" colspan="3">TỔNG CỘNG (${sorted.length} ngày)</td>
-          <td style="padding: 8px; text-align: right; color: #047857;">${formatWeight(totalDegreeWeight)}</td>
-          <td style="padding: 8px; text-align: right;">-</td>
-          <td style="padding: 8px; text-align: right; color: #047857;">${formatVND(totalDegreeMoney)}</td>
-          <td style="padding: 8px; text-align: right; color: #b45309;">${formatWeight(totalCupWeight)}</td>
-          <td style="padding: 8px; text-align: right; color: #b45309;">${formatVND(totalCupMoney)}</td>
-          <td style="padding: 8px; text-align: right; color: #ea580c;">${formatWeight(totalScrapWeight)}</td>
-          <td style="padding: 8px; text-align: right; color: #ea580c;">${formatVND(totalScrapMoney)}</td>
-          <td style="padding: 8px; text-align: right; color: #047857; font-size: 11px;">${formatVND(totalMoney)}</td>
-          <td style="padding: 8px; text-align: right; color: #b45309; font-size: 11px;">${formatVND(totalMoney)}</td>
-        </tr>
-      </tfoot>
-    </table>
-
-    <div style="margin-top: 24px; text-align: right; font-size: 11px; color: #4b5563; page-break-inside: avoid; break-inside: avoid;">
-      <em>Ký tên chủ vườn (${settings.ownerName || 'Phạm Duy Ngôn'}): ______________________</em>
-    </div>
-  `;
+  }
 
   document.body.appendChild(container);
 
   try {
+    const canvasWidth = usePaymentSlip ? 720 : 800;
     const canvas = await html2canvas(container, {
       scale: 2,
       useCORS: true,
       logging: false,
       backgroundColor: '#ffffff',
       windowWidth: 1000,
-      width: 800,
+      width: canvasWidth,
       onclone: (clonedDoc) => {
         // Fix for Tailwind CSS v4 oklch color parsing error in html2canvas
         const styleElements = clonedDoc.querySelectorAll('style');
@@ -565,7 +1022,11 @@ export async function exportToPDF(
     try {
       const cleanTitle = reportTitle.replace(/[^a-zA-Z0-9_\u00C0-\u024F]/g, '_');
       const filename = `${cleanTitle}_${new Date().toISOString().slice(0, 10)}.pdf`;
-      await exportCanvasPdf(jsPDF, sorted, settings, reportTitle, filename);
+      if (usePaymentSlip && slipData) {
+        await exportPaymentSlipCanvasPdf(jsPDF, slipData, filename);
+      } else {
+        await exportCanvasPdf(jsPDF, sorted, settings, reportTitle, filename);
+      }
     } catch (fallbackError) {
       console.error('Lỗi khi tạo PDF dự phòng:', fallbackError);
       throw fallbackError;
@@ -608,8 +1069,54 @@ export async function shareRevenueReport(
 }
 
 /**
- * Trigger native browser window printing
+ * Trigger native browser window printing (renders Times New Roman payment slip for authorized accounts)
  */
-export function triggerPrint(): void {
+export function triggerPrint(records?: HarvestRecord[], settings?: Settings): void {
+  if (records && isPaymentSlipAccount()) {
+    const slip = buildPaymentSlipData(records, settings);
+    const bodyHtml = buildPaymentSlipBodyHtml(slip, false);
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(`
+        <!doctype html>
+        <html lang="vi">
+          <head>
+            <meta charset="UTF-8" />
+            <title>PHIẾU THANH TOÁN TIỀN MỦ NƯỚC</title>
+            <style>
+              @page { size: A4 portrait; margin: 15mm; }
+              body { margin: 0; padding: 0; background: #ffffff; font-family: ${PAYMENT_SLIP_FONT}; color: #000000; }
+            </style>
+          </head>
+          <body>${bodyHtml}</body>
+        </html>
+      `);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          if (document.body.contains(iframe)) {
+            document.body.removeChild(iframe);
+          }
+        }, 1500);
+      }, 250);
+      return;
+    }
+    if (document.body.contains(iframe)) {
+      document.body.removeChild(iframe);
+    }
+  }
+
   window.print();
 }
