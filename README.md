@@ -4,11 +4,11 @@
 
 ## Chức năng chính
 
-- Nhập, sửa, xóa nhật ký cạo mủ hằng ngày.
-- Tính doanh thu tự động và tổng hợp theo chu kỳ, tháng, năm.
-- Báo cáo biểu đồ, xuất Excel/PDF và chia sẻ báo cáo.
-- Đăng nhập Google, phân quyền email và đồng bộ Firestore.
-- PWA hoạt động với dữ liệu cục bộ khi mất kết nối.
+- Nhập, sửa, xóa nhật ký cạo mủ hằng ngày; danh sách tên vườn/thợ cạo mặc định trống để chủ vườn tự thêm khi cần.
+- Tính doanh thu tự động, so sánh với chu kỳ trước ngay trên Trang chủ và tổng hợp theo chu kỳ, tháng, năm với giao diện tự co giãn theo thiết bị và mức zoom.
+- Báo cáo biểu đồ, lọc theo Tháng / Đợt / Năm, hiển thị bảng xem trước trực tiếp trước khi xuất Excel/PDF/In hoặc chia sẻ Zalo; hỗ trợ mẫu Phiếu Thanh Toán Tiền Mủ Nước (Times New Roman) cho `tayninhdoimoi@gmail.com` và `ngonpham8x@gmail.com`.
+- Đăng nhập Google, phân quyền email, sao lưu/khôi phục JSON có thông báo xác nhận và đồng bộ Firestore.
+- PWA hoạt động với dữ liệu cục bộ khi mất kết nối và biểu tượng logo khi thêm ra màn hình chính.
 
 ## Chạy trên máy
 
@@ -48,6 +48,6 @@ Sau lần deploy đầu tiên, thêm tên miền Vercel vào Firebase Authentica
 ## Bảo mật
 
 - Mọi hồ sơ và workspace chỉ được mở sau khi Firebase xác thực thành công.
-- Firestore Rules giới hạn dữ liệu theo chủ sở hữu, admin được cấp quyền, hoặc email được ủy quyền xem.
+- Firestore Rules giới hạn dữ liệu theo chủ sở hữu hoặc email phụ được ủy quyền (`subEmails`); quyền xem hồ sơ workspace khác chỉ áp dụng cho `tayninhdoimoi@gmail.com` và `ngonpham8x@gmail.com`.
 - Các tệp `.env*` bị loại khỏi Git; cấu hình mẫu nằm trong `.env.example`.
 - Firebase Web API key là định danh ứng dụng phía trình duyệt, không phải khóa bí mật. Vẫn cần giới hạn API key theo domain trong Google Cloud Console.

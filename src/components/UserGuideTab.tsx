@@ -65,7 +65,7 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 SỔ TAY CẠO MỦ & QUẢN LÝ THU NHẬP
               </h1>
               <p className="text-xs sm:text-sm text-emerald-100 max-w-2xl font-medium leading-relaxed">
-                Hướng dẫn minh họa chi tiết từng bước bằng hình ảnh giao diện thực tế: Nhập ngày cạo mới, tính độ TSC, theo dõi chu kỳ cộng dồn, chuyển đổi giao diện di động/máy tính và xuất báo cáo PDF/Excel.
+                Hướng dẫn chi tiết các tính năng thực tế: Nhập ngày cạo mới, tính độ TSC, theo dõi & so sánh chu kỳ cộng dồn, xem trước bảng báo cáo trước khi xuất PDF/Excel/In và phân quyền bảo mật.
               </p>
             </div>
           </div>
@@ -145,8 +145,8 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
           <div className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-900/60 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold">
             <Monitor className="w-5 h-5" />
           </div>
-          <h3 className="font-extrabold text-sm text-gray-900 dark:text-white">Chuyển Giao Diện Di Động / Máy Tính</h3>
-          <p className="text-xs text-gray-600 dark:text-gray-400">Nút 1 chạm trên Navbar đổi nhanh giữa giao diện điện thoại gọn nhẹ và máy tính full 13 cột.</p>
+          <h3 className="font-extrabold text-sm text-gray-900 dark:text-white">Tự Co Giãn Mọi Thiết Bị & Xem Trước</h3>
+          <p className="text-xs text-gray-600 dark:text-gray-400">Số liệu và bảng biểu tự co giãn theo điện thoại, máy tính bảng, máy tính hoặc mức zoom; có bảng xem trước trước khi xuất file.</p>
         </div>
       </div>
 
@@ -210,7 +210,7 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 Nhập Ngày Cạo Mới & Tự Động Tính Tiền
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Nhấn nút màu xanh <strong>"+ Nhập Ngày Cạo"</strong> ở màn hình Trang Chủ hoặc danh sách nhật ký. Bạn chỉ cần nhập số kg mủ nước, độ mủ (°), kg mủ chén và đơn giá — hệ thống tự động nhân chính xác số tiền mủ nước & mủ chén trong chớp mắt.
+                Nhấn nút màu vàng <strong>"+ Nhập Ngày Cạo Mới"</strong> ở màn hình Trang Chủ hoặc danh sách nhật ký. Bạn nhập số kg mủ nước, độ mủ (°), kg mủ chén/mủ tạp và đơn giá — hệ thống tự động tính chính xác thành tiền từng loại và tổng ngày.
               </p>
             </div>
 
@@ -219,7 +219,7 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 📌 Mẹo sử dụng:
               </div>
               <ul className="space-y-1">
-                <li>• Có thể chọn Lô cạo (Lô A, Lô B...) và Giờ cạo để phân loại vườn.</li>
+                <li>• Danh sách Tên vườn / Thợ cạo mặc định để trống — bấm <strong>"+ Thêm tên mới"</strong> để tự tạo tên vườn thật khi cần phân loại.</li>
                 <li>• Nếu cạo ngày nào chưa có độ mủ, bạn có thể lưu trước và bổ sung độ sau.</li>
               </ul>
             </div>
@@ -266,33 +266,33 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
 
             <div className="bg-emerald-50 dark:bg-emerald-950/60 p-3.5 rounded-2xl border border-emerald-100 dark:border-emerald-900 space-y-1.5 text-xs text-gray-700 dark:text-gray-300">
               <div className="font-black text-emerald-900 dark:text-emerald-300 uppercase text-[11px]">
-                📌 Thanh toán vựa mủ:
+                📌 So sánh Chu kỳ trước & Xem chi tiết:
               </div>
               <p>
-                Khi nhận tiền thanh toán từ vựa mủ, bạn chỉ cần nhấn nút <strong>"Thanh Toán & Lưu Chu Kỳ"</strong> để chốt lưu số liệu vào lịch sử chu kỳ đã thanh toán.
+                Trang chủ hiển thị đủ <strong>6 thẻ tổng hợp</strong> (Hôm nay, Chu kỳ này, <strong>Chu kỳ trước</strong>, Tháng, Năm, Số ngày cạo) kèm mức tăng/giảm so với đợt trước. Nhấn trực tiếp vào từng thẻ để xem danh sách ngày cạo hoặc tải nhanh báo cáo của riêng đợt đó.
               </p>
             </div>
           </div>
         </div>
 
-        {/* STEP 3: MOBILE VS DESKTOP VIEW MODE TOGGLE */}
+        {/* STEP 3: RESPONSIVE SCALING & PWA HOME SCREEN */}
         <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-md overflow-hidden grid grid-cols-1 md:grid-cols-12 gap-0">
           <div className="md:col-span-5 bg-gradient-to-br from-emerald-950 to-teal-950 p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-emerald-800">
-            {/* Real App UI Replica: View Mode Switcher */}
+            {/* Real App UI Replica: Responsive & PWA */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 w-full max-w-sm shadow-xl space-y-2.5 text-xs border border-amber-400/50">
               <div className="font-black text-emerald-800 dark:text-emerald-300 text-xs border-b border-gray-200 dark:border-gray-800 pb-1.5 flex justify-between items-center">
-                <span>🖥️ CHUYỂN ĐỔI GIAO DIỆN MÀN HÌNH</span>
-                <span className="px-2 py-0.5 bg-amber-400 text-emerald-950 rounded text-[9px] font-black">1 Chạm</span>
+                <span>📱 TỰ CO GIÃN ĐA THIẾT BỊ & PWA</span>
+                <span className="px-2 py-0.5 bg-amber-400 text-emerald-950 rounded text-[9px] font-black">Tự động</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
                 <div className="p-2.5 bg-amber-400 text-emerald-950 rounded-xl font-black shadow-xs flex flex-col items-center justify-center space-y-1">
-                  <span>📱 Chế Độ Di Động</span>
-                  <span className="text-[9px] font-normal opacity-90">Gọn nhẹ trên điện thoại</span>
+                  <span>📱 Điện thoại / iPad</span>
+                  <span className="text-[9px] font-normal opacity-90">Tự chia 2–3 cột, thêm logo ra màn hình chính</span>
                 </div>
                 <div className="p-2.5 bg-emerald-800 text-amber-300 rounded-xl font-black shadow-xs flex flex-col items-center justify-center space-y-1">
-                  <span>🖥️ Chế Độ Máy Tính</span>
-                  <span className="text-[9px] font-normal opacity-90">Mở rộng full 13 cột rộng rãi</span>
+                  <span>🖥️ Máy tính / Zoom</span>
+                  <span className="text-[9px] font-normal opacity-90">6 thẻ 1 hàng, số tiền tự co giãn không rớt dòng</span>
                 </div>
               </div>
             </div>
@@ -304,20 +304,20 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 BƯỚC 3
               </span>
               <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white">
-                Nút Chuyển Đổi Giao Diện Di Động 📱 & Máy Tính 🖥️
+                Giao Diện Tự Co Giãn Theo Thiết Bị & Lưu Ra Màn Hình Chính
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Trên thanh Menu Navbar ở đầu ứng dụng, nút màu vàng <strong>📱 Di Động / 🖥️ Máy Tính</strong> cho phép bạn dễ dàng linh hoạt đổi qua lại giữa giao diện rút gọn trên điện thoại hoặc mở rộng full bảng 13 cột như màn hình máy tính / tablet.
+                Các thẻ thống kê (6 thẻ Trang chủ, 3 thẻ Thống kê, 4 thẻ Tổng kết năm) tự động co giãn kích thước chữ và số tiền theo độ rộng màn hình hoặc khi bạn thu phóng (zoom) trình duyệt, giữ nguyên 1 hàng trên máy tính và không bị xuống dòng đơn vị <strong>đ</strong>.
               </p>
             </div>
 
             <div className="bg-emerald-50 dark:bg-emerald-950/60 p-3.5 rounded-2xl border border-emerald-100 dark:border-emerald-900 space-y-1.5 text-xs text-gray-700 dark:text-gray-300">
               <div className="font-black text-emerald-900 dark:text-emerald-300 uppercase text-[11px]">
-                📌 Ưu điểm 2 giao diện:
+                📌 Cài đặt như App trên điện thoại:
               </div>
               <ul className="space-y-1">
-                <li>• <strong>Giao diện Di động (Mobile)</strong>: Tối ưu nút bấm to, cuộn mượt bằng ngón tay khi ra vườn cạo mủ.</li>
-                <li>• <strong>Giao diện Máy tính (Desktop/Tablet)</strong>: Khung hình tự động mở rộng hiển thị đầy đủ 13 cột thông tin cùng lúc mà không bị che khuất.</li>
+                <li>• <strong>iPhone (Safari)</strong>: Bấm nút Chia sẻ → <strong>"Thêm vào Màn hình chính"</strong> để hiển thị biểu tượng Logo Sổ Tay Cạo Mủ.</li>
+                <li>• <strong>Android (Chrome)</strong>: Bấm dấu 3 chấm → <strong>"Cài đặt ứng dụng" / "Thêm vào màn hình chính"</strong>.</li>
               </ul>
             </div>
           </div>
@@ -348,10 +348,10 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 BƯỚC 4
               </span>
               <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white">
-                Xóa / Thu Hồi Quyền Truy Cập & Tự Động Tạo Báo Cáo Sao Lưu
+                Phân Quyền Workspace, Sao Lưu JSON & Bảo Mật Dữ Liệu
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Khi Admin nhấn nút <strong>"Xóa / Thu Hồi Quyền Truy Cập"</strong> của bất kỳ email nào (bao gồm cả trường hợp cấp nhầm Admin), hệ thống ngay lập tức <strong>TỰ ĐỘNG XUẤT FILE EXCEL BÁO CÁO</strong> đầy đủ dữ liệu và <strong>TẠO BẢN SAO LƯU SNAPSHOT DATABASE</strong> bảo vệ an toàn cho chủ vườn.
+                Mỗi tài khoản Google có một bảng dữ liệu tách biệt. Chỉ tài khoản <strong>tayninhdoimoi@gmail.com</strong> và <strong>ngonpham8x@gmail.com</strong> mới được phép chuyển xem hồ sơ workspace của người dùng khác (ở chế độ <strong>Chỉ xem - Read-only</strong>); các tài khoản khác chỉ xem được sổ của chính mình hoặc sổ được ủy quyền qua Email phụ.
               </p>
             </div>
 
@@ -360,8 +360,8 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 📌 An toàn tuyệt đối:
               </div>
               <ul className="space-y-1">
-                <li>• Nút <strong>Xóa Admin Tối Cao / Thu Hồi</strong> cho phép hủy quyền truy cập lập tức.</li>
-                <li>• Toàn bộ lịch sử cạo mủ được tự động sao lưu vào tài khoản chủ vườn trước khi xóa.</li>
+                <li>• Khi Admin thu hồi quyền email, hệ thống tự động xuất Excel & sao lưu snapshot bảo vệ dữ liệu.</li>
+                <li>• Trong mục <strong>Cài đặt → Sao lưu & Khôi phục JSON</strong>, hệ thống hiển thị thông báo xác nhận thành công ngay sau khi tải file sao lưu hoặc khôi phục.</li>
               </ul>
             </div>
           </div>
@@ -373,17 +373,22 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
             {/* Real App UI Replica: Export Formats */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 w-full max-w-sm shadow-xl space-y-2 text-xs">
               <div className="font-black text-emerald-800 dark:text-emerald-300 border-b border-gray-200 dark:border-gray-800 pb-1.5 text-center">
-                📄 XUẤT BÁO CÁO THU NHẬP
+                📄 XEM TRƯỚC & XUẤT BÁO CÁO
+              </div>
+
+              <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-[10px] text-center font-serif text-gray-800 dark:text-gray-200">
+                <strong>PHIẾU THANH TOÁN TIỀN MỦ NƯỚC</strong>
+                <div className="text-[9px] text-gray-500 dark:text-gray-400">Hiển thị bảng xem trước & nút Phóng to trước khi tải</div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
                 <div className="p-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 rounded-xl font-extrabold border border-emerald-300">
-                  📊 File Excel (.XLSX)
-                  <div className="text-[9px] font-normal opacity-80">Công thức nguyên gốc</div>
+                  📊 File Excel (.XLS)
+                  <div className="text-[9px] font-normal opacity-80">Giữ đúng định dạng bảng</div>
                 </div>
                 <div className="p-2 bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 rounded-xl font-extrabold border border-amber-300">
-                  📄 Báo Cáo PDF A4
-                  <div className="text-[9px] font-normal opacity-80">Trang trí chuẩn đẹp</div>
+                  📄 PDF A4 / In Ngay
+                  <div className="text-[9px] font-normal opacity-80">Khớp 100% bản xem trước</div>
                 </div>
               </div>
             </div>
@@ -395,20 +400,21 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ currentUser, setting
                 BƯỚC 5
               </span>
               <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white">
-                Xuất Báo Cáo PDF A4 Chuẩn & File Excel
+                Xem Trước Bảng Báo Cáo & Xuất PDF, Excel, In, Zalo
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Vào Tab <strong>"Xuất Báo Cáo"</strong> để in hoặc lưu file PDF/Excel. Báo cáo PDF được thiết kế căn chỉnh lề khổ giấy A4 sang trọng, không trùng lặp đơn vị kg, có chỗ ký tên chủ vườn rõ ràng.
+                Vào Tab <strong>"Xuất báo cáo"</strong>, chọn lọc theo <strong>Tháng</strong>, <strong>Đợt / Chu kỳ</strong> và <strong>Năm</strong>. Hệ thống sẽ hiển thị ngay <strong>Bảng Xem Trước</strong> (kèm nút <strong>Phóng to</strong>) trước khi bạn bấm tải <strong>PDF</strong>, <strong>Excel</strong>, <strong>In báo cáo</strong> hoặc gửi qua Zalo.
               </p>
             </div>
 
             <div className="bg-emerald-50 dark:bg-emerald-950/60 p-3.5 rounded-2xl border border-emerald-100 dark:border-emerald-900 space-y-1.5 text-xs text-gray-700 dark:text-gray-300">
               <div className="font-black text-emerald-900 dark:text-emerald-300 uppercase text-[11px]">
-                📌 Tiện lợi nộp vựa:
+                📌 Định dạng theo tài khoản:
               </div>
-              <p>
-                File PDF in ra có thể nộp trực tiếp cho vựa mủ hoặc lưu trữ nội bộ gia đình rất rõ ràng.
-              </p>
+              <ul className="space-y-1">
+                <li>• <strong>tayninhdoimoi@gmail.com</strong> & <strong>ngonpham8x@gmail.com</strong>: tự động xuất đúng mẫu <strong>PHIẾU THANH TOÁN TIỀN MỦ NƯỚC</strong> font <strong>Times New Roman</strong> (Ngày, Số Ký, Hàm Lượng, Giá, Thành Tiền, Tổng, MỦ TẠP, TỔNG).</li>
+                <li>• Các tài khoản khác: xuất mẫu bảng báo cáo tổng hợp chi tiết đầy đủ các cột và cộng dồn.</li>
+              </ul>
             </div>
           </div>
         </div>
