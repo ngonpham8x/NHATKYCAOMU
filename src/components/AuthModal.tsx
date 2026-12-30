@@ -39,7 +39,10 @@ export const AuthModal = ({
         'auth/internal-error': 'Google đang tạm thời không phản hồi. Hãy thử lại sau ít giây.',
         'auth/too-many-requests': 'Có quá nhiều lần thử đăng nhập. Hãy chờ một lúc rồi thử lại.',
       };
-      const errMsg = friendlyMessages[e.code || ''] || e.message || 'Lỗi không xác định';
+      const rawMsg = friendlyMessages[e.code || ''] || e.message || 'Lỗi không xác định';
+      const errMsg = /window\.open/i.test(rawMsg)
+        ? 'Trình duyệt đang chặn cửa sổ bật lên khi đăng nhập Google. Hãy mở trang web bằng Chrome, Cốc Cốc hoặc Safari rồi thử lại.'
+        : rawMsg;
       setErrorMsg(`Lỗi đăng nhập${e.code ? ` [${e.code}]` : ''}: ${errMsg}`);
     } finally {
       setLoading(false);

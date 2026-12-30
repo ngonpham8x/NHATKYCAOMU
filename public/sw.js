@@ -1,6 +1,6 @@
 // Bump this whenever the authentication/runtime shell changes. iOS home-screen
 // apps can keep an older service-worker cache much longer than Safari tabs.
-const CACHE_NAME = 'so-tay-cao-mu-v12';
+const CACHE_NAME = 'so-tay-cao-mu-v13';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

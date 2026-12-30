@@ -850,7 +850,12 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               );
 
               try {
-                window.open(`mailto:${settings.ownerEmail || 'bhttq3@gmail.com'}?subject=${subject}&body=${body}`, '_blank');
+                const mailtoUrl = `mailto:${settings.ownerEmail || 'bhttq3@gmail.com'}?subject=${subject}&body=${body}`;
+                if (typeof window.open === 'function') {
+                  window.open(mailtoUrl, '_blank');
+                } else {
+                  window.location.href = mailtoUrl;
+                }
               } catch (e) {
                 console.warn('Could not open mailto link:', e);
               }

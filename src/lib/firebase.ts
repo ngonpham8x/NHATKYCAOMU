@@ -125,13 +125,21 @@ export function canViewOtherWorkspaces(email?: string | null): boolean {
   return WORKSPACE_VIEWER_EMAILS.some((allowed) => allowed.toLowerCase() === lower);
 }
 
+function isInsideIframe(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 function isRedirectPreferredBrowser(): boolean {
   if (typeof window === 'undefined') return false;
   const ua = navigator.userAgent || '';
-  // Cốc Cốc and embedded in-app browsers can report window.closed as
-  // cross-origin under COOP, which makes Firebase popup sign-in appear to
-  // finish and then return to the login screen. Redirect avoids that check.
-  return /FBAN|FBAV|Instagram|Line|GSA|MicroMessenger|wv\)|coc_coc_browser/i.test(ua);
+  // Cốc Cốc, Zalo and embedded in-app browsers can block window.open or report
+  // window.closed as cross-origin under COOP, breaking popup sign-in.
+  return /Zalo|FBAN|FBAV|Instagram|Line|GSA|MicroMessenger|BytedanceWebview|musical_ly|wv\)|coc_coc_browser/i.test(ua);
 }
 
 const LEGACY_SAMPLE_FARMS = ['Vườn Nhà', 'Vườn Đồi 1', 'Vườn Lô 2', 'Thợ Cạo A'];
@@ -166,17 +174,34 @@ export interface AllowedUser {
 }
 
 /** Start Google sign-in. Popup is attempted first so Safari keeps the auth state
- * in the same document; redirect remains a fallback when the browser blocks it. */
+ * in the same document; redirect remains a fallback when the browser blocks it
+ * or when window.open is unavailable (such as embedded WebViews). */
 export async function loginWithGoogle() {
   await authPersistenceReady;
   // Force Google to re-authenticate instead of silently reusing a trusted device session.
   googleProvider.setCustomParameters({ prompt: 'login' });
 
-  // Cốc Cốc and embedded browsers often close OAuth popups before Firebase
+  const hasWindowOpen = typeof window !== 'undefined' && typeof window.open === 'function';
+  const framed = isInsideIframe();
+
+  if (!hasWindowOpen) {
+    if (framed) {
+      throw new Error('Trình duyệt tích hợp đang chặn cửa sổ bật lên. Vui lòng mở trang web bằng trình duyệt Chrome, Cốc Cốc hoặc Safari để đăng nhập Google.');
+    }
+    try {
+      sessionStorage.setItem('google_redirect_pending', '1');
+    } catch {
+      // Ignore storage restrictions in private browsing modes.
+    }
+    await signInWithRedirect(auth, googleProvider);
+    return null;
+  }
+
+  // Cốc Cốc, Zalo and embedded browsers often close OAuth popups before Firebase
   // can deliver the result. Redirect keeps the flow in one browser context.
   // iOS Safari/PWA tries popup first; Firebase documents popup as the
   // supported alternative when redirect storage is partitioned.
-  if (isRedirectPreferredBrowser()) {
+  if (isRedirectPreferredBrowser() && !framed) {
     try {
       sessionStorage.setItem('google_redirect_pending', '1');
     } catch {
@@ -194,7 +219,7 @@ export async function loginWithGoogle() {
     }
   }
 
-  const canFallbackToRedirect = typeof window !== 'undefined' && (
+  const canFallbackToRedirect = !framed && typeof window !== 'undefined' && (
     window.matchMedia?.('(pointer: coarse)').matches ||
     /Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent)
   );
@@ -212,14 +237,29 @@ export async function loginWithGoogle() {
       if (timeoutId) clearTimeout(timeoutId);
     }
   } catch (error: any) {
-    const canRetryWithRedirect = canFallbackToRedirect && (
+    const isPopupBlockedOrUnsupported =
       error?.code === 'auth/popup-blocked' ||
       error?.code === 'auth/operation-not-supported-in-this-environment' ||
-      error?.code === 'auth/cancelled-popup-request'
+      error?.code === 'auth/cancelled-popup-request' ||
+      /window\.open/i.test(error?.message || '');
+
+    if (isPopupBlockedOrUnsupported && framed) {
+      throw new Error('Trình duyệt tích hợp đang chặn cửa sổ bật lên. Vui lòng mở trang web bằng trình duyệt Chrome, Cốc Cốc hoặc Safari để đăng nhập Google.');
+    }
+
+    const canRetryWithRedirect = !framed && (
+      /window\.open/i.test(error?.message || '') ||
+      (canFallbackToRedirect && isPopupBlockedOrUnsupported) ||
+      error?.code === 'auth/popup-blocked'
     );
 
     if (!canRetryWithRedirect) throw error;
 
+    try {
+      sessionStorage.setItem('google_redirect_pending', '1');
+    } catch {
+      // Ignore storage restrictions.
+    }
     await signInWithRedirect(auth, googleProvider);
     return null;
   }

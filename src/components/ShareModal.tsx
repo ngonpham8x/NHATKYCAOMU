@@ -67,7 +67,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setActiveAppMsg('Đã sao chép báo cáo! Đang mở Zalo... Nhấn giữ ô chat và chọn DÁN (PASTE) để gửi.');
     setTimeout(() => {
       try {
-        window.open('https://chat.zalo.me', '_blank', 'noopener,noreferrer');
+        if (typeof window.open === 'function') {
+          window.open('https://chat.zalo.me', '_blank', 'noopener,noreferrer');
+        }
       } catch (e) {
         console.warn('Could not open Zalo link:', e);
       }
@@ -83,7 +85,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setActiveAppMsg('Đã sao chép báo cáo! Đang mở Messenger... Nhấn giữ ô chat và chọn DÁN (PASTE).');
     setTimeout(() => {
       try {
-        window.open('https://www.messenger.com', '_blank', 'noopener,noreferrer');
+        if (typeof window.open === 'function') {
+          window.open('https://www.messenger.com', '_blank', 'noopener,noreferrer');
+        }
       } catch (e) {
         console.warn('Could not open Messenger link:', e);
       }
@@ -99,7 +103,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setActiveAppMsg('Đã sao chép báo cáo! Đang mở Facebook... Dán bài viết để đăng.');
     setTimeout(() => {
       try {
-        window.open('https://www.facebook.com', '_blank', 'noopener,noreferrer');
+        if (typeof window.open === 'function') {
+          window.open('https://www.facebook.com', '_blank', 'noopener,noreferrer');
+        }
       } catch (e) {
         console.warn('Could not open Facebook link:', e);
       }
