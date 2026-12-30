@@ -265,6 +265,12 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({
     }
   };
 
+  // Export Word
+  const handleExportWord = async () => {
+    const { exportToWord } = await import('../utils/export');
+    await exportToWord(records, settings, title);
+  };
+
   // Export Excel
   const handleExportExcel = async () => {
     const { exportToExcel } = await import('../utils/export');
@@ -480,6 +486,14 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{isExportingPdf ? 'Đang tạo PDF...' : 'Xuất PDF'}</span>
+                </button>
+
+                <button
+                  onClick={handleExportWord}
+                  className="py-2.5 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Xuất Word</span>
                 </button>
 
                 <button

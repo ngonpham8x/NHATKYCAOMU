@@ -14,7 +14,7 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { HarvestRecord, Settings } from '../types';
-import { exportToExcel, exportToPDF, triggerPrint, buildReportPreviewHtml } from '../utils/export';
+import { exportToExcel, exportToPDF, exportToWord, triggerPrint, buildReportPreviewHtml } from '../utils/export';
 import { getCycleInfo, getCyclesForMonth } from '../utils/calculations';
 import { ShareModal } from './ShareModal';
 
@@ -86,6 +86,22 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
     const title = `Bao_Cao_Mu_Cao_Su_${exportYear}_${exportMonth}${exportCycle !== 'ALL' ? `_Dot${exportCycle}` : ''}`;
     await exportToExcel(recs, title, settings);
     notifyExport('✅ Đã khởi tạo tải file Excel (.xls) thành công! Kiểm tra thư mục Tải về trên thiết bị.', 'success');
+  };
+
+  const handleExportWord = async () => {
+    if (records.length === 0) {
+      notifyExport('⚠️ Chưa có dữ liệu nhật ký cạo mủ nào được lưu. Vui lòng thêm dữ liệu ở trang chủ trước khi xuất Word!', 'warning');
+      return;
+    }
+    const recs = getRecordsToExport();
+    if (recs.length === 0) {
+      notifyExport('⚠️ Không có ngày cạo nào trong khoảng thời gian đã chọn để xuất Word!', 'warning');
+      return;
+    }
+
+    const title = `BÁO CÁO CẠO MỦ CAO SU (${exportMonth === 'ALL' ? 'Tất cả các tháng' : 'Tháng ' + exportMonth}/${exportYear === 'ALL' ? 'Tất cả các năm' : exportYear})`;
+    await exportToWord(recs, settings, title);
+    notifyExport('✅ Đã khởi tạo tải file Word (.doc) thành công! Mở bằng Microsoft Word để xem hoặc in.', 'success');
   };
 
   const handleExportPDF = async () => {
@@ -289,7 +305,7 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
       </div>
 
       {/* Export Options Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {/* Option 1: Share Zalo */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border-2 border-blue-500/50 dark:border-blue-500/70 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-600 transition">
           <div className="space-y-2">
@@ -357,7 +373,29 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
           </button>
         </div>
 
-        {/* Option 4: Print */}
+        {/* Option 4: Word */}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500 transition">
+          <div className="space-y-2">
+            <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 flex items-center justify-center font-bold">
+              <FileText className="w-6 h-6" />
+            </div>
+            <h4 className="text-lg font-black text-gray-900 dark:text-white">Xuất File Word (.doc)</h4>
+            <p className="text-xs text-gray-500 leading-relaxed">
+              Tải tài liệu Word giữ đúng font chữ, viền bảng và bố cục như bản xem trước để chỉnh sửa hoặc in ấn.
+            </p>
+          </div>
+
+          <button
+            onClick={handleExportWord}
+            id="export-word-btn"
+            className="w-full py-3 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2 cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Tải File Word</span>
+          </button>
+        </div>
+
+        {/* Option 5: Print */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500 transition">
           <div className="space-y-2">
             <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center font-bold">
@@ -417,6 +455,14 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportWord}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Word</span>
                 </button>
                 <button
                   type="button"

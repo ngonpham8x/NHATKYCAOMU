@@ -124,6 +124,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
+  const handleExportWord = async () => {
+    const { exportToWord } = await import('../utils/export');
+    await exportToWord(records, settings, title);
+  };
+
   const handleExportExcel = async () => {
     const { exportToExcel } = await import('../utils/export');
     await exportToExcel(records, title.replace(/[^a-zA-Z0-9]/g, '_'), settings);
@@ -222,22 +227,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           </div>
 
           {/* Document Export Buttons */}
-          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-gray-100 dark:border-gray-700">
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
             <button
               onClick={handleExportPDF}
               disabled={isPdfExporting}
-              className="p-3 rounded-2xl bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-2 cursor-pointer"
+              className="p-2.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer"
             >
-              <FileText className="w-4 h-4" />
-              <span>{isPdfExporting ? 'Đang tạo PDF...' : 'Xuất File PDF'}</span>
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>{isPdfExporting ? 'Tạo PDF...' : 'PDF'}</span>
+            </button>
+
+            <button
+              onClick={handleExportWord}
+              className="p-2.5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer"
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Word</span>
             </button>
 
             <button
               onClick={handleExportExcel}
-              className="p-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-2 cursor-pointer"
+              className="p-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Xuất File Excel</span>
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              <span>Excel</span>
             </button>
           </div>
 

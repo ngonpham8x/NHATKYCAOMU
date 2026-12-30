@@ -295,7 +295,7 @@ export const UserGuideTab: React.FC<UserGuideTabProps> = ({ settings, onNavigate
               </div>
               <ul className="space-y-1">
                 <li>• Bấm <strong>Phóng to</strong> ở khung xem trước nếu muốn kiểm tra bảng cỡ lớn và tải ngay trong cửa sổ xem trước.</li>
-                <li>• Chọn <strong>Tải File PDF</strong>, <strong>Tải File Excel</strong>, <strong>In Báo Cáo</strong> hoặc <strong>Gửi Báo Cáo Zalo / Messenger</strong>.</li>
+                <li>• Chọn <strong>Tải File PDF</strong>, <strong>Tải File Word</strong>, <strong>Tải File Excel</strong>, <strong>In Báo Cáo</strong> hoặc <strong>Gửi Báo Cáo Zalo / Messenger</strong>.</li>
               </ul>
             </div>
           </div>

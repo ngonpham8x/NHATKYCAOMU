@@ -1111,6 +1111,88 @@ export async function shareRevenueReport(
 }
 
 /**
+ * Export records to Microsoft Word (.doc) document with full UTF-8 Vietnamese support,
+ * opening in Print Layout. Uses the Times New Roman payment slip template for
+ * tayninhdoimoi@gmail.com and ngonpham8x@gmail.com.
+ */
+export async function exportToWord(
+  records: HarvestRecord[],
+  settings: Settings,
+  reportTitle: string = 'BÁO CÁO NHẬT KÝ CẠO MỦ CAO SU'
+): Promise<void> {
+  const usePaymentSlip = isPaymentSlipAccount();
+  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+  const slipData = usePaymentSlip ? buildPaymentSlipData(sorted, settings) : null;
+  const bodyHtml = usePaymentSlip && slipData
+    ? buildPaymentSlipBodyHtml(slipData, false)
+    : buildStandardReportBodyHtml(sorted, settings, reportTitle);
+
+  const fontCss = usePaymentSlip
+    ? PAYMENT_SLIP_FONT
+    : "Arial, 'Segoe UI', Roboto, sans-serif";
+  const pageSize = usePaymentSlip
+    ? 'size: 210mm 297mm; margin: 18mm 18mm 18mm 18mm;'
+    : 'size: 297mm 210mm; margin: 12mm 12mm 12mm 12mm;';
+  const docTitle = usePaymentSlip ? 'PHIẾU THANH TOÁN TIỀN MỦ NƯỚC' : reportTitle;
+
+  const wordHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8" />
+        <title>${escapeHtml(docTitle)}</title>
+        <!--[if gte mso 9]>
+        <xml>
+          <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+          </w:WordDocument>
+        </xml>
+        <![endif]-->
+        <style>
+          @page WordSection1 { ${pageSize} }
+          div.WordSection1 { page: WordSection1; }
+          body {
+            font-family: ${fontCss};
+            color: #000000;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+          }
+          table {
+            border-collapse: collapse;
+            mso-table-layout-alt: fixed;
+            mso-yfti-tbllook: 1184;
+          }
+          th, td {
+            font-family: ${fontCss};
+          }
+        </style>
+      </head>
+      <body>
+        <div class="WordSection1">
+          ${bodyHtml}
+        </div>
+      </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const cleanTitle = (usePaymentSlip ? 'Phieu_Thanh_Toan_Mu_Nuoc' : reportTitle)
+    .replace(/[^a-zA-Z0-9_\u00C0-\u024F]/g, '_');
+  link.href = url;
+  link.download = `${cleanTitle}_${new Date().toISOString().slice(0, 10)}.doc`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/**
  * Trigger native browser window printing (renders Times New Roman payment slip for authorized accounts)
  */
 export function triggerPrint(records?: HarvestRecord[], settings?: Settings): void {
