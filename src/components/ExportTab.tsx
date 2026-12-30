@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   FileSpreadsheet, 
   Download, 
@@ -7,10 +7,14 @@ import {
   CheckCircle,
   FileText,
   Share2,
-  Check
+  Eye,
+  Maximize2,
+  X,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { HarvestRecord, Settings } from '../types';
-import { exportToExcel, exportToPDF, triggerPrint } from '../utils/export';
+import { exportToExcel, exportToPDF, triggerPrint, buildReportPreviewHtml } from '../utils/export';
 import { getCycleInfo, getCyclesForMonth } from '../utils/calculations';
 import { ShareModal } from './ShareModal';
 
@@ -25,6 +29,8 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
   const [exportCycle, setExportCycle] = useState<string>('ALL');
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
+  const [isPreviewExpanded, setIsPreviewExpanded] = useState<boolean>(true);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
 
   const cycleOptions = React.useMemo(() => {
     const yearNum = exportYear !== 'ALL' ? parseInt(exportYear, 10) : new Date().getFullYear();
@@ -58,6 +64,13 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
     if (hasFilter) return filteredRecords;
     return records;
   };
+
+  const previewTitle = `BÁO CÁO CẠO MỦ CAO SU (${exportMonth === 'ALL' ? 'Tất cả các tháng' : 'Tháng ' + exportMonth}/${exportYear === 'ALL' ? 'Tất cả các năm' : exportYear})`;
+  const previewRecords = getRecordsToExport();
+  const previewData = useMemo(() => {
+    if (previewRecords.length === 0) return null;
+    return buildReportPreviewHtml(previewRecords, settings, previewTitle);
+  }, [previewRecords, settings, previewTitle]);
 
   const handleExportExcel = async () => {
     if (records.length === 0) {
@@ -211,6 +224,70 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
         </div>
       </div>
 
+      {/* Live Report Table Preview Panel (Shown BEFORE exporting) */}
+      <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center space-x-2">
+            <Eye className="w-5 h-5 text-emerald-600" />
+            <h3 className="text-base font-bold text-gray-900 dark:text-white">
+              2. Xem trước bảng báo cáo
+            </h3>
+            {previewData && (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+                {previewData.isPaymentSlip ? 'Phiếu thanh toán (Times New Roman)' : 'Bảng tổng hợp chi tiết'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {previewData && (
+              <button
+                type="button"
+                onClick={() => setIsPreviewModalOpen(true)}
+                className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer border border-emerald-200 dark:border-emerald-800"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Phóng to</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsPreviewExpanded((prev) => !prev)}
+              className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center space-x-1 transition cursor-pointer"
+            >
+              {isPreviewExpanded ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  <span>Thu gọn</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  <span>Mở xem trước</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isPreviewExpanded && (
+          previewData ? (
+            <div className="rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-900/70 p-3 sm:p-5 overflow-x-auto">
+              <div
+                className={`mx-auto bg-white text-black shadow-md rounded-lg p-5 sm:p-8 ${
+                  previewData.isPaymentSlip ? 'max-w-[720px] min-w-[540px]' : 'max-w-[920px] min-w-[740px]'
+                }`}
+                dangerouslySetInnerHTML={{ __html: previewData.html }}
+              />
+            </div>
+          ) : (
+            <div className="p-6 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center text-xs font-bold text-amber-800 dark:text-amber-300">
+              Không có dữ liệu ngày cạo nào trong khoảng thời gian đã chọn để hiển thị xem trước.
+            </div>
+          )
+        )}
+      </div>
+
       {/* Export Options Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Option 1: Share Zalo */}
@@ -311,6 +388,74 @@ export const ExportTab: React.FC<ExportTabProps> = ({ records, settings }) => {
         settings={settings}
         title={`BÁO CÁO DOANH THU (${exportMonth === 'ALL' ? 'Cả năm' : 'Tháng ' + exportMonth}/${exportYear})`}
       />
+
+      {/* Fullscreen Zoomed Preview Modal */}
+      {isPreviewModalOpen && previewData && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsPreviewModalOpen(false);
+          }}
+          className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+          >
+            <div className="px-4 sm:px-6 py-3.5 bg-emerald-800 text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center space-x-2">
+                <Eye className="w-5 h-5 text-amber-300" />
+                <span className="font-black text-sm sm:text-base uppercase">
+                  Xem Trước Báo Cáo Trước Khi Xuất
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportPDF}
+                  disabled={isExportingPdf}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center space-x-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center space-x-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Excel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerPrint(getRecordsToExport(), settings)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-black text-xs flex items-center space-x-1 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="p-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-700 text-white cursor-pointer"
+                  title="Đóng xem trước"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 sm:p-6">
+              <div
+                className={`mx-auto bg-white text-black shadow-lg rounded-lg p-6 sm:p-10 ${
+                  previewData.isPaymentSlip ? 'max-w-[720px] min-w-[540px]' : 'max-w-[920px] min-w-[740px]'
+                }`}
+                dangerouslySetInnerHTML={{ __html: previewData.html }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -32,6 +32,15 @@ interface PaymentSlipData {
   grandTotal: number;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatSlipNumber(value: number): string {
   if (!value || isNaN(value)) return '0';
   return new Intl.NumberFormat('en-US', {
@@ -235,7 +244,7 @@ function buildPaymentSlipBodyHtml(slip: PaymentSlipData, forExcel: boolean): str
           </tr>
           <tr>
             <th colspan="5" style="${fontCss} border: none; padding: 2px 4px 10px 4px; text-align: center; font-size: 11.5pt; font-weight: bold; background-color: #ffffff;">
-              KHÁCH HÀNG: ${slip.customerName}
+              KHÁCH HÀNG: ${escapeHtml(slip.customerName)}
             </th>
           </tr>
           <tr>
@@ -795,111 +804,85 @@ export function exportToCSVFallback(records: HarvestRecord[], title: string = 'B
   document.body.removeChild(link);
 }
 
-/**
- * Export records to PDF report with 100% flawless Vietnamese UTF-8 font support via HTML2Canvas
- */
-export async function exportToPDF(
-  records: HarvestRecord[], 
-  settings: Settings, 
-  reportTitle: string = 'BÁO CÁO NHẬT KÝ CẠO MỦ CAO SU'
-): Promise<void> {
-  const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
-    import('jspdf'),
-    import('html2canvas'),
-  ]);
-  const usePaymentSlip = isPaymentSlipAccount();
+function buildStandardReportBodyHtml(
+  records: HarvestRecord[],
+  settings: Settings,
+  reportTitle: string
+): string {
   const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
-  const slipData = usePaymentSlip ? buildPaymentSlipData(sorted, settings) : null;
+  const totalDegreeWeight = sorted.reduce((s, r) => s + r.degreeLatex.weight, 0);
+  const totalDegreeMoney = sorted.reduce((s, r) => s + r.degreeLatex.total, 0);
+  const totalCupWeight = sorted.reduce((s, r) => s + r.cupLatex.weight, 0);
+  const totalCupMoney = sorted.reduce((s, r) => s + r.cupLatex.total, 0);
+  const totalScrapWeight = sorted.reduce((s, r) => s + (r.scrapLatex?.weight || 0), 0);
+  const totalScrapMoney = sorted.reduce((s, r) => s + (r.scrapLatex?.total || 0), 0);
+  const totalMoney = sorted.reduce((s, r) => s + r.dailyTotal, 0);
 
-  // Create temporary container styled cleanly off-screen for html2canvas
-  const container = document.createElement('div');
-  container.style.position = 'absolute';
-  container.style.left = '-9999px';
-  container.style.top = '0';
-  container.style.width = usePaymentSlip ? '720px' : '800px';
-  container.style.backgroundColor = '#ffffff';
-  container.style.color = usePaymentSlip ? '#000000' : '#111827';
-  container.style.fontFamily = usePaymentSlip
-    ? PAYMENT_SLIP_FONT
-    : 'Arial, "Segoe UI", Roboto, sans-serif';
-  container.style.padding = usePaymentSlip ? '36px 40px' : '30px';
-  container.style.boxSizing = 'border-box';
-  container.style.opacity = '1';
-  container.style.visibility = 'visible';
+  let tableRowsHtml = '';
+  let runningSum = 0;
 
-  if (usePaymentSlip && slipData) {
-    container.innerHTML = buildPaymentSlipBodyHtml(slipData, false);
-  } else {
-    // Calculate totals
-    const totalDegreeWeight = sorted.reduce((s, r) => s + r.degreeLatex.weight, 0);
-    const totalDegreeMoney = sorted.reduce((s, r) => s + r.degreeLatex.total, 0);
-    const totalCupWeight = sorted.reduce((s, r) => s + r.cupLatex.weight, 0);
-    const totalCupMoney = sorted.reduce((s, r) => s + r.cupLatex.total, 0);
-    const totalScrapWeight = sorted.reduce((s, r) => s + (r.scrapLatex?.weight || 0), 0);
-    const totalScrapMoney = sorted.reduce((s, r) => s + (r.scrapLatex?.total || 0), 0);
-    const totalMoney = sorted.reduce((s, r) => s + r.dailyTotal, 0);
+  sorted.forEach((r, idx) => {
+    runningSum += r.dailyTotal;
+    const cycle = getCycleInfo(r.date, settings);
+    tableRowsHtml += `
+      <tr style="border-bottom: 1px solid #e5e7eb; background-color: ${idx % 2 === 0 ? '#ffffff' : '#f9fafb'}; page-break-inside: avoid; break-inside: avoid;">
+        <td style="padding: 8px; font-size: 11px; text-align: center;">${idx + 1}</td>
+        <td style="padding: 8px; font-size: 11px; font-weight: bold;">
+          ${formatDateVN(r.date)}
+          ${r.time ? `<div style="font-size: 9px; color: #b45309; font-weight: normal;">⏰ ${escapeHtml(r.time)}</div>` : ''}
+        </td>
+        <td style="padding: 8px; font-size: 11px;">Đợt ${cycle.cycleNum}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.weight > 0 ? formatWeight(r.degreeLatex.weight) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.degree > 0 ? formatDegree(r.degreeLatex.degree) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right; color: #047857; font-weight: bold;">${r.degreeLatex.total > 0 ? formatVND(r.degreeLatex.total) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right;">${r.cupLatex.weight > 0 ? formatWeight(r.cupLatex.weight) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right; color: #b45309; font-weight: bold;">${r.cupLatex.total > 0 ? formatVND(r.cupLatex.total) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right;">${(r.scrapLatex?.weight || 0) > 0 ? formatWeight(r.scrapLatex?.weight || 0) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right; color: #d97706; font-weight: bold;">${(r.scrapLatex?.total || 0) > 0 ? formatVND(r.scrapLatex?.total || 0) : '-'}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #065f46;">${formatVND(r.dailyTotal)}</td>
+        <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #92400e;">${formatVND(runningSum)}</td>
+      </tr>
+    `;
+  });
 
-    // Build HTML report template
-    let tableRowsHtml = '';
-    let runningSum = 0;
+  const ownerSafe = escapeHtml(settings.ownerName || 'Phạm Duy Ngôn');
+  const fieldSafe = escapeHtml(settings.rubberFieldName || 'Lô cạo mủ');
+  const titleSafe = escapeHtml(reportTitle);
 
-    sorted.forEach((r, idx) => {
-      runningSum += r.dailyTotal;
-      const cycle = getCycleInfo(r.date);
-      tableRowsHtml += `
-        <tr style="border-bottom: 1px solid #e5e7eb; background-color: ${idx % 2 === 0 ? '#ffffff' : '#f9fafb'}; page-break-inside: avoid; break-inside: avoid;">
-          <td style="padding: 8px; font-size: 11px; text-align: center;">${idx + 1}</td>
-          <td style="padding: 8px; font-size: 11px; font-weight: bold;">
-            ${formatDateVN(r.date)}
-            ${r.time ? `<div style="font-size: 9px; color: #b45309; font-weight: normal;">⏰ ${r.time}</div>` : ''}
-          </td>
-          <td style="padding: 8px; font-size: 11px;">Đợt ${cycle.cycleNum}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.weight > 0 ? formatWeight(r.degreeLatex.weight) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.degreeLatex.degree > 0 ? formatDegree(r.degreeLatex.degree) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right; color: #047857; font-weight: bold;">${r.degreeLatex.total > 0 ? formatVND(r.degreeLatex.total) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right;">${r.cupLatex.weight > 0 ? formatWeight(r.cupLatex.weight) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right; color: #b45309; font-weight: bold;">${r.cupLatex.total > 0 ? formatVND(r.cupLatex.total) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right;">${(r.scrapLatex?.weight || 0) > 0 ? formatWeight(r.scrapLatex?.weight || 0) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right; color: #d97706; font-weight: bold;">${(r.scrapLatex?.total || 0) > 0 ? formatVND(r.scrapLatex?.total || 0) : '-'}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #065f46;">${formatVND(r.dailyTotal)}</td>
-          <td style="padding: 8px; font-size: 11px; text-align: right; font-weight: bold; color: #92400e;">${formatVND(runningSum)}</td>
-        </tr>
-      `;
-    });
-
-    container.innerHTML = `
+  return `
+    <div style="font-family: Arial, 'Segoe UI', Roboto, sans-serif; color: #111827; background-color: #ffffff;">
       <div style="border-bottom: 3px solid #047857; padding-bottom: 12px; margin-bottom: 16px;">
         <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #047857; text-transform: uppercase;">
-          ${reportTitle}
+          ${titleSafe}
         </h1>
-        <div style="margin-top: 6px; font-size: 12px; color: #374151; display: flex; justify-content: space-between;">
-          <span><strong>Chủ vườn:</strong> ${settings.ownerName || 'Phạm Duy Ngôn'} - ${settings.rubberFieldName || 'Lô cạo mủ'}</span>
+        <div style="margin-top: 6px; font-size: 12px; color: #374151; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <span><strong>Chủ vườn:</strong> ${ownerSafe} - ${fieldSafe}</span>
           <span><strong>Ngày xuất:</strong> ${formatDateVN(new Date().toISOString().slice(0, 10))}</span>
         </div>
       </div>
 
       <!-- Summary Metrics -->
-      <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-        <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
+      <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 90px; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
           <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Số ngày cạo</div>
           <div style="font-size: 14px; font-weight: 900; color: #047857;">${sorted.length} ngày</div>
         </div>
-        <div style="flex: 1; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
+        <div style="flex: 1; min-width: 95px; background-color: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px; border-radius: 8px; text-align: center;">
           <div style="font-size: 9px; font-weight: bold; color: #065f46; text-transform: uppercase;">Mủ độ</div>
           <div style="font-size: 14px; font-weight: 900; color: #047857;">${formatWeight(totalDegreeWeight)}</div>
           <div style="font-size: 9px; color: #047857;">(${formatVND(totalDegreeMoney)})</div>
         </div>
-        <div style="flex: 1; background-color: #fffbeb; border: 1px solid #fde68a; padding: 8px; border-radius: 8px; text-align: center;">
+        <div style="flex: 1; min-width: 95px; background-color: #fffbeb; border: 1px solid #fde68a; padding: 8px; border-radius: 8px; text-align: center;">
           <div style="font-size: 9px; font-weight: bold; color: #92400e; text-transform: uppercase;">Mủ chén</div>
           <div style="font-size: 14px; font-weight: 900; color: #b45309;">${formatWeight(totalCupWeight)}</div>
           <div style="font-size: 9px; color: #b45309;">(${formatVND(totalCupMoney)})</div>
         </div>
-        <div style="flex: 1; background-color: #fff7ed; border: 1px solid #fed7aa; padding: 8px; border-radius: 8px; text-align: center;">
+        <div style="flex: 1; min-width: 95px; background-color: #fff7ed; border: 1px solid #fed7aa; padding: 8px; border-radius: 8px; text-align: center;">
           <div style="font-size: 9px; font-weight: bold; color: #c2410c; text-transform: uppercase;">Mủ tạp</div>
           <div style="font-size: 14px; font-weight: 900; color: #ea580c;">${formatWeight(totalScrapWeight)}</div>
           <div style="font-size: 9px; color: #ea580c;">(${formatVND(totalScrapMoney)})</div>
         </div>
-        <div style="flex: 1.2; background-color: #047857; color: #ffffff; padding: 8px; border-radius: 8px; text-align: center;">
+        <div style="flex: 1.2; min-width: 115px; background-color: #047857; color: #ffffff; padding: 8px; border-radius: 8px; text-align: center;">
           <div style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: #fef3c7;">TỔNG THU NHẬP</div>
           <div style="font-size: 14px; font-weight: 900; color: #fde047;">${formatVND(totalMoney)}</div>
         </div>
@@ -943,10 +926,69 @@ export async function exportToPDF(
       </table>
 
       <div style="margin-top: 24px; text-align: right; font-size: 11px; color: #4b5563; page-break-inside: avoid; break-inside: avoid;">
-        <em>Ký tên chủ vườn (${settings.ownerName || 'Phạm Duy Ngôn'}): ______________________</em>
+        <em>Ký tên chủ vườn (${ownerSafe}): ______________________</em>
       </div>
-    `;
+    </div>
+  `;
+}
+
+/**
+ * Build live preview HTML matching the exact report template for the signed-in account.
+ */
+export function buildReportPreviewHtml(
+  records: HarvestRecord[],
+  settings: Settings,
+  reportTitle: string = 'BÁO CÁO NHẬT KÝ CẠO MỦ CAO SU'
+): { html: string; isPaymentSlip: boolean } {
+  const usePaymentSlip = isPaymentSlipAccount();
+  if (usePaymentSlip) {
+    const slip = buildPaymentSlipData(records, settings);
+    return {
+      html: buildPaymentSlipBodyHtml(slip, false),
+      isPaymentSlip: true,
+    };
   }
+  return {
+    html: buildStandardReportBodyHtml(records, settings, reportTitle),
+    isPaymentSlip: false,
+  };
+}
+
+/**
+ * Export records to PDF report with 100% flawless Vietnamese UTF-8 font support via HTML2Canvas
+ */
+export async function exportToPDF(
+  records: HarvestRecord[], 
+  settings: Settings, 
+  reportTitle: string = 'BÁO CÁO NHẬT KÝ CẠO MỦ CAO SU'
+): Promise<void> {
+  const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas'),
+  ]);
+  const usePaymentSlip = isPaymentSlipAccount();
+  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+  const slipData = usePaymentSlip ? buildPaymentSlipData(sorted, settings) : null;
+
+  // Create temporary container styled cleanly off-screen for html2canvas
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '0';
+  container.style.width = usePaymentSlip ? '720px' : '800px';
+  container.style.backgroundColor = '#ffffff';
+  container.style.color = usePaymentSlip ? '#000000' : '#111827';
+  container.style.fontFamily = usePaymentSlip
+    ? PAYMENT_SLIP_FONT
+    : 'Arial, "Segoe UI", Roboto, sans-serif';
+  container.style.padding = usePaymentSlip ? '36px 40px' : '30px';
+  container.style.boxSizing = 'border-box';
+  container.style.opacity = '1';
+  container.style.visibility = 'visible';
+
+  container.innerHTML = usePaymentSlip && slipData
+    ? buildPaymentSlipBodyHtml(slipData, false)
+    : buildStandardReportBodyHtml(sorted, settings, reportTitle);
 
   document.body.appendChild(container);
 
