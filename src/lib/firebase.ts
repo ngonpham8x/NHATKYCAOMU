@@ -137,9 +137,11 @@ function isInsideIframe(): boolean {
 function isRedirectPreferredBrowser(): boolean {
   if (typeof window === 'undefined') return false;
   const ua = navigator.userAgent || '';
-  // Cốc Cốc, Zalo and embedded in-app browsers can block window.open or report
-  // window.closed as cross-origin under COOP, breaking popup sign-in.
-  return /Zalo|FBAN|FBAV|Instagram|Line|GSA|MicroMessenger|BytedanceWebview|musical_ly|wv\)|coc_coc_browser/i.test(ua);
+  // Embedded in-app WebViews often cannot keep OAuth popups alive.
+  // Desktop browsers including Cốc Cốc use popup first because cross-origin
+  // redirect between vercel.app and firebaseapp.com is dropped by Chromium's
+  // third-party storage partitioning.
+  return /Zalo|FBAN|FBAV|Instagram|Line|GSA|MicroMessenger|BytedanceWebview|musical_ly|wv\)/i.test(ua);
 }
 
 const LEGACY_SAMPLE_FARMS = ['Vườn Nhà', 'Vườn Đồi 1', 'Vườn Lô 2', 'Thợ Cạo A'];
@@ -265,9 +267,19 @@ export async function loginWithGoogle() {
   }
 }
 
-/** Resolve the Google redirect when mobile authentication returns to this page. */
-export async function completeGoogleRedirect() {
+/** Resolve the Google redirect when authentication returns to this page. */
+export async function completeGoogleRedirect(): Promise<{
+  user: User | null;
+  wasPending: boolean;
+}> {
   await authPersistenceReady;
+  let wasPending = false;
+  try {
+    wasPending = sessionStorage.getItem('google_redirect_pending') === '1';
+  } catch {
+    wasPending = false;
+  }
+
   try {
     const result = await getRedirectResult(auth);
     try {
@@ -275,7 +287,10 @@ export async function completeGoogleRedirect() {
     } catch {
       // Ignore storage restrictions in private browsing modes.
     }
-    return result;
+    return {
+      user: result?.user ?? null,
+      wasPending,
+    };
   } catch (error) {
     try {
       sessionStorage.removeItem('google_redirect_pending');

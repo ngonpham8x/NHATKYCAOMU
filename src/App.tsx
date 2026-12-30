@@ -132,12 +132,8 @@ export default function App() {
   const [securityAlertsCount, setSecurityAlertsCount] = useState<number>(0);
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(0);
 
-  useEffect(() => {
-    completeGoogleRedirect().catch((err: unknown) => {
-      const firebaseError = err as { code?: string; message?: string };
-      setAuthError(`Đăng nhập Google không hoàn tất (${firebaseError.code || firebaseError.message || 'unknown-error'}). Hãy thử lại.`);
-    });
-  }, []);
+  // Track redirect completion so onAuthStateChanged does not exit loading prematurely
+  const redirectSettledRef = useRef<boolean>(false);
 
   // Subscribe to security alerts & access requests for Admin
   useEffect(() => {
@@ -188,8 +184,36 @@ export default function App() {
     // Safety timer: allow redirect OAuth and the first Firestore permission
     // check to finish before showing the login screen.
     const safetyTimer = setTimeout(() => {
+      redirectSettledRef.current = true;
       setAuthLoading(false);
     }, 15000);
+
+    let isMounted = true;
+    completeGoogleRedirect()
+      .then(({ user: redirectUser, wasPending }) => {
+        if (!isMounted) return;
+        redirectSettledRef.current = true;
+        if (redirectUser) {
+          return;
+        }
+        if (!auth.currentUser) {
+          if (wasPending) {
+            setAuthError('Trình duyệt đã chặn hoặc làm mất phiên đăng nhập Google khi chuyển hướng (do chặn cookie bên thứ 3 hoặc tiện ích chặn quảng cáo/popup). Vui lòng tắt chặn cookie/khiên cho trang này hoặc thử mở bằng Chrome/Edge/Safari.');
+          }
+          setAuthLoading(false);
+          clearTimeout(safetyTimer);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!isMounted) return;
+        redirectSettledRef.current = true;
+        const firebaseError = err as { code?: string; message?: string };
+        setAuthError(`Đăng nhập Google không hoàn tất (${firebaseError.code || firebaseError.message || 'unknown-error'}). Hãy thử lại.`);
+        if (!auth.currentUser) {
+          setAuthLoading(false);
+          clearTimeout(safetyTimer);
+        }
+      });
 
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser: User | null) => {
       const runId = ++authRunId;
@@ -205,8 +229,10 @@ export default function App() {
         rawRecordsRef.current = [];
         setActiveViewingUserId('');
         setAllUsers([]);
-        setAuthLoading(false);
-        clearTimeout(safetyTimer);
+        if (redirectSettledRef.current) {
+          setAuthLoading(false);
+          clearTimeout(safetyTimer);
+        }
         return;
       }
 
@@ -312,6 +338,7 @@ export default function App() {
     }
 
     return () => {
+      isMounted = false;
       authRunId += 1;
       clearTimeout(safetyTimer);
       unsubscribeAuth();
